@@ -1,4 +1,4 @@
-import { createClient } from '@/lib/supabase/server';
+import { createAdminClient } from '@/lib/supabase/server';
 import { requirePageAuth } from '@/lib/auth/rbac';
 import { ShieldCheck, AlertTriangle } from 'lucide-react';
 import { MandateForm } from './MandateForm';
@@ -13,7 +13,7 @@ export default async function MandatosAdminPage() {
   // 1. Auditoria de Segurança Zero Trust no SSR
   const profile = await requirePageAuth(['admin_extensao']);
 
-  const supabase = await createClient();
+  const supabase = createAdminClient();
 
   // 2. Consulta de mandatos
   const { data } = await supabase

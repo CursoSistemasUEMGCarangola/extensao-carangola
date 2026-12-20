@@ -8,7 +8,7 @@ import { Megaphone } from 'lucide-react';
 export const dynamic = 'force-dynamic';
 
 export default async function AdminPaexCompliancePage() {
-  const profile = await requirePageAuth(['admin_extensao', 'docente']);
+  const profile = await requirePageAuth(['admin_extensao', 'apoio_extensao', 'docente']);
   const supabase = await createClient();
 
   const [eventsRes, regsRes, certsRes, postsRes] = await Promise.all([
@@ -116,7 +116,7 @@ export default async function AdminPaexCompliancePage() {
           external_registry_id: e.external_registry_id,
         }))}
         recentPosts={posts}
-        isAdminExtensao={profile.role === 'admin_extensao'}
+        isAdminExtensao={profile.role === 'admin_extensao' || profile.role === 'apoio_extensao'}
         initialWeekKey={currentWeekKey}
         initialCompletedTasks={initialCompletedTasks}
       />

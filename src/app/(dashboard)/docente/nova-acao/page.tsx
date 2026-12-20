@@ -6,7 +6,7 @@ import Link from 'next/link';
 export const dynamic = 'force-dynamic';
 
 export default async function NovaAcaoPage() {
-  await requirePageAuth(['docente', 'admin_extensao']);
+  await requirePageAuth(['docente', 'apoio_extensao', 'admin_extensao']);
 
   return (
     <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">

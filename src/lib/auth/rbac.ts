@@ -1,4 +1,4 @@
-import { createClient } from '@/lib/supabase/server';
+import { createAdminClient, createClient } from '@/lib/supabase/server';
 import { redirect } from 'next/navigation';
 import type { UserRole } from '@/types/database.types';
 
@@ -23,8 +23,8 @@ export async function getCurrentProfile(): Promise<UserProfile | null> {
     return null;
   }
 
-  const { data: profile, error: profileError } = await supabase
-    .from('profiles')
+  const adminDb = createAdminClient();
+  const { data: profile, error: profileError } = await (adminDb.from('profiles') as any)
     .select('id, cpf, full_name, email, masp, role')
     .eq('id', user.id)
     .single();
@@ -58,7 +58,7 @@ export async function requireRole(allowedRoles: UserRole[]): Promise<UserProfile
  * Garante apenas que existe uma sessão ativa (qualquer papel).
  */
 export async function requireAuth(): Promise<UserProfile> {
-  return requireRole(['participante', 'monitor', 'docente', 'admin_extensao']);
+  return requireRole(['participante', 'monitor', 'docente', 'apoio_extensao', 'admin_extensao']);
 }
 
 /**

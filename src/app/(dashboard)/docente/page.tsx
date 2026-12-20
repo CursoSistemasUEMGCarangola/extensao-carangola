@@ -10,7 +10,7 @@ import type { Event } from '@/types/database.types';
 export const dynamic = 'force-dynamic';
 
 export default async function DocenteDashboardPage() {
-  const profile = await requirePageAuth(['docente', 'admin_extensao']);
+  const profile = await requirePageAuth(['docente', 'apoio_extensao', 'admin_extensao']);
 
   const supabase = await createClient();
   const { data } = await (supabase.from('events') as any)

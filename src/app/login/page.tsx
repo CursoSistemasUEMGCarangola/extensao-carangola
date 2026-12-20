@@ -2,7 +2,7 @@
 
 import { useState, useTransition, Suspense } from 'react';
 import Image from "next/image";
-import { Lock, Mail, ArrowRight, User, CreditCard, UserPlus, KeyRound, Info, BadgeCheck } from "lucide-react";
+import { Lock, Mail, ArrowRight, User, CreditCard, UserPlus, KeyRound, Info, BadgeCheck, Copy, Check } from "lucide-react";
 import { loginAction, registerAction, requestPasswordResetAction } from '@/app/actions/auth';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { StatusAlert } from '@/components/ui/StatusAlert';
@@ -28,6 +28,11 @@ export default function LoginPage() {
   const [mode, setMode] = useState<'login' | 'register' | 'forgot'>('login');
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
+  const [accessRequestData, setAccessRequestData] = useState<{
+    requestHash: string;
+    emailTemplateText: string;
+  } | null>(null);
+  const [copiedMessage, setCopiedMessage] = useState(false);
 
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -43,8 +48,7 @@ export default function LoginPage() {
         if (!result.success) {
           setErrorMessage(result.error || 'Falha ao autenticar.');
         } else {
-          router.push(result.data?.redirectTo || '/');
-          router.refresh();
+          window.location.assign(result.data?.redirectTo || '/');
         }
         return;
       }
@@ -65,16 +69,11 @@ export default function LoginPage() {
 
       const result = await registerAction(formData);
       if (!result.success) {
-        setErrorMessage(result.error || 'Não foi possível criar a conta.');
-      } else if (result.data?.requiresEmailConfirmation) {
-        setSuccessMessage(
-          'Conta criada! Verifique sua caixa de entrada para confirmar o e-mail antes de entrar.'
-        );
+        setErrorMessage(result.error || 'Não foi possível enviar a solicitação de acesso.');
+      } else if (result.data) {
+        setAccessRequestData(result.data);
+        setCopiedMessage(false);
         formEl.reset();
-        setMode('login');
-      } else {
-        router.push('/');
-        router.refresh();
       }
     });
   };
@@ -130,6 +129,7 @@ export default function LoginPage() {
               setMode('register');
               setErrorMessage(null);
               setSuccessMessage(null);
+              setAccessRequestData(null);
             }}
             className={`py-2 text-xs font-bold rounded-md transition-colors ${
               mode === 'register'
@@ -137,7 +137,7 @@ export default function LoginPage() {
                 : 'text-slate-600 hover:text-slate-900'
             }`}
           >
-            Criar Nova Conta
+            Solicitar Acesso
           </button>
         </div>
 
@@ -155,6 +155,45 @@ export default function LoginPage() {
             message={errorMessage}
             onClose={() => setErrorMessage(null)}
           />
+        )}
+
+        {accessRequestData && (
+          <div className="p-4 rounded-xl bg-amber-50 border border-amber-300 space-y-3 text-xs text-amber-950">
+            <div className="space-y-1">
+              <p className="font-bold text-sm text-uemg-blue-900">
+                Solicitação Registrada ({accessRequestData.requestHash})
+              </p>
+              <p className="leading-relaxed">
+                Seu cadastro inicial foi salvo como <strong>desativado</strong>. Para ativar seu acesso à área administrativa restrita, copie a mensagem abaixo, cole em um novo e-mail e envie <strong>a partir do seu e-mail institucional (@uemg.br)</strong> para{' '}
+                <strong className="select-all">extensao.carangola@uemg.br</strong>.
+              </p>
+            </div>
+
+            <pre className="p-3 rounded-lg bg-white border border-amber-200 text-[11px] font-mono text-slate-800 whitespace-pre-wrap break-words select-all">
+              {accessRequestData.emailTemplateText}
+            </pre>
+
+            <button
+              type="button"
+              onClick={async () => {
+                await navigator.clipboard.writeText(accessRequestData.emailTemplateText);
+                setCopiedMessage(true);
+              }}
+              className="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-lg bg-uemg-blue-700 hover:bg-uemg-blue-800 text-white font-bold text-xs transition-colors focus-visible:ring-2 focus-visible:ring-uemg-blue-600"
+            >
+              {copiedMessage ? (
+                <>
+                  <Check className="w-4 h-4" aria-hidden="true" />
+                  Mensagem Copiada!
+                </>
+              ) : (
+                <>
+                  <Copy className="w-4 h-4" aria-hidden="true" />
+                  Copiar Mensagem Completa
+                </>
+              )}
+            </button>
+          </div>
         )}
 
         <form className="space-y-4" onSubmit={handleSubmit}>
@@ -329,7 +368,7 @@ export default function LoginPage() {
               mode === 'login'
                 ? 'Autenticando...'
                 : mode === 'register'
-                  ? 'Criando Conta...'
+                  ? 'Enviando Solicitação...'
                   : 'Enviando Link...'
             }
             icon={
@@ -346,7 +385,7 @@ export default function LoginPage() {
             {mode === 'login'
               ? 'Entrar no Portal'
               : mode === 'register'
-                ? 'Criar Nova Conta'
+                ? 'Solicitar Acesso'
                 : 'Enviar Link de Recuperação'}
           </LoadingButton>
         </form>

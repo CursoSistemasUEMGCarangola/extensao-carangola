@@ -14,7 +14,7 @@ export default async function EditarAcaoPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const profile = await requirePageAuth(['docente', 'admin_extensao']);
+  const profile = await requirePageAuth(['docente', 'apoio_extensao', 'admin_extensao']);
 
   const supabase = await createClient();
   const { data: eventData } = await (supabase.from('events') as any)

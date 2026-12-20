@@ -6,13 +6,16 @@ import { z } from 'zod';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { headers } from 'next/headers';
+import { createHash } from 'crypto';
 
 import { type ActionResponse } from '@/types/actions';
 import { formatCPF, formatMASP, isValidCPF, sanitizeDatabaseError } from '@/lib/utils';
 import type { UserRole } from '@/types/database.types';
 
 const ROLE_DEFAULT_ROUTES: Record<UserRole, string> = {
+  desativado: '/login',
   admin_extensao: '/auditoria',
+  apoio_extensao: '/admin/paex',
   docente: '/docente',
   monitor: '/monitor/checkin',
   participante: '/',
@@ -69,12 +72,22 @@ export async function loginAction(
     };
   }
 
-  const { data: profile } = await (supabase.from('profiles') as any)
+  const adminDb = createAdminClient();
+  const { data: profile } = await (adminDb.from('profiles') as any)
     .select('role')
     .eq('id', authData.user.id)
     .maybeSingle();
 
-  const role = (profile?.role as UserRole) || 'participante';
+  const role = (profile?.role as UserRole) || 'desativado';
+  if (role === 'desativado') {
+    await supabase.auth.signOut();
+    return {
+      success: false,
+      error:
+        'Seu acesso ainda está desativado aguardando validação. Envie a mensagem de solicitação pelo seu e-mail institucional @uemg.br para extensao.carangola@uemg.br.',
+    };
+  }
+
   const redirectTo = ROLE_DEFAULT_ROUTES[role] || '/';
 
   revalidatePath('/', 'layout');
@@ -124,7 +137,7 @@ const RegisterSchema = z.object({
  */
 export async function registerAction(
   formData: FormData
-): Promise<ActionResponse<{ requiresEmailConfirmation: boolean }>> {
+): Promise<ActionResponse<{ requestHash: string; emailTemplateText: string }>> {
   const validation = RegisterSchema.safeParse({
     institutional_email: formData.get('institutional_email'),
     personal_email: formData.get('personal_email'),
@@ -142,6 +155,33 @@ export async function registerAction(
   }
 
   const { institutional_email, personal_email, masp, full_name, cpf, password } = validation.data;
+  const adminDb = createAdminClient();
+
+  // Verifica cadastros anteriores pendentes de confirmação de e-mail para evitar bloqueio por CPF/e-mail duplicado
+  const { data: existingProfiles } = await (adminDb.from('profiles') as any)
+    .select('id')
+    .or(`cpf.eq.${cpf},personal_email.eq.${personal_email},email.eq.${institutional_email}`);
+
+  if (existingProfiles && existingProfiles.length > 0) {
+    for (const existing of existingProfiles) {
+      const { data: authUserRes } = await adminDb.auth.admin.getUserById(existing.id);
+      const isConfirmed = Boolean(authUserRes?.user?.email_confirmed_at);
+
+      if (isConfirmed) {
+        return {
+          success: false,
+          error: 'Já existe uma conta ativa e confirmada com este CPF ou e-mail.',
+        };
+      }
+
+      // Cadastro anterior não confirmado: remove o perfil e o usuário pendente antes de recriar
+      await (adminDb.from('profiles') as any).delete().eq('id', existing.id);
+      if (authUserRes?.user) {
+        await adminDb.auth.admin.deleteUser(existing.id);
+      }
+    }
+  }
+
   const supabase = await createClient();
 
   const { data, error } = await supabase.auth.signUp({
@@ -166,11 +206,32 @@ export async function registerAction(
     };
   }
 
-  const requiresEmailConfirmation = !data.session;
+  const requestHash = `REQ-${createHash('sha256')
+    .update(`${data.user?.id || institutional_email}:${masp}:${Date.now()}`)
+    .digest('hex')
+    .slice(0, 12)
+    .toUpperCase()}`;
+
+  const emailTemplateText = [
+    `Assunto: Solicitação de Ativação de Acesso ao Portal de Extensão — ${requestHash}`,
+    '',
+    'À Coordenação de Extensão (NUPEX) — UEMG Unidade Carangola,',
+    '',
+    'Solicito a ativação do meu acesso ao Portal de Extensão Universitária da UEMG Unidade Carangola.',
+    '',
+    `Código da Solicitação: ${requestHash}`,
+    `Nome Completo: ${full_name}`,
+    `MASP: ${masp}`,
+    `E-mail Institucional: ${institutional_email}`,
+    `E-mail Pessoal: ${personal_email}`,
+    '',
+    'Declaro que esta solicitação está sendo enviada diretamente do meu e-mail institucional @uemg.br para comprovação de vínculo.',
+  ].join('\n');
+
   revalidatePath('/', 'layout');
   return {
     success: true,
-    data: { requiresEmailConfirmation },
+    data: { requestHash, emailTemplateText },
   };
 }
 

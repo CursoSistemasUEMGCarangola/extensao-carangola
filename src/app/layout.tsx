@@ -121,12 +121,6 @@ export default function RootLayout({
               >
                 Check-in PWA
               </Link>
-              <Link
-                href="/login"
-                className="inline-flex items-center justify-center px-4 py-2 text-sm font-medium text-white bg-uemg-blue-700 hover:bg-uemg-blue-800 rounded-md transition-colors shadow-sm focus-visible:ring-2 focus-visible:ring-uemg-blue-600"
-              >
-                Acesso Restrito
-              </Link>
             </nav>
           </div>
         </header>
@@ -230,11 +224,10 @@ export default function RootLayout({
                 <Link href="/termos-de-uso" className="hover:text-white transition-colors">
                   Termos de Uso
                 </Link>
-                <span aria-hidden="true" className="hidden sm:inline">•</span>
-                <div className="flex items-center gap-2">
-                  <span className="inline-block w-2 h-2 rounded-full bg-emerald-500" title="Sistema Operacional" />
-                  <span>Banco de Dados Ativo</span>
-                </div>
+                <span aria-hidden="true">•</span>
+                <Link href="/login" className="hover:text-white transition-colors">
+                  Acesso Restrito
+                </Link>
               </div>
             </div>
           </div>

@@ -12,13 +12,14 @@ export default async function AdminUsuariosPage() {
   const adminDb = createAdminClient();
 
   const { data } = await (adminDb.from('profiles') as any)
-    .select('id, full_name, email, cpf, masp, role, created_at')
+    .select('id, full_name, email, personal_email, cpf, masp, role, created_at')
     .order('created_at', { ascending: false });
 
   const maskedUsers: MaskedUserRow[] = ((data || []) as Profile[]).map((u) => ({
     id: u.id,
     full_name: u.full_name,
     email: u.email,
+    personal_email: u.personal_email || '',
     cpf_masked: maskCPF(u.cpf),
     masp: u.masp,
     role: u.role,

@@ -18,9 +18,11 @@ export const MANDATE_ROLE_LABELS: Record<MandateRole, string> = {
 };
 
 export const USER_ROLE_LABELS: Record<UserRole, string> = {
+  desativado: 'Desativado (Aguardando Ativação)',
   participante: 'Participante / Ouvinte',
   monitor: 'Monitor de Auditório',
   docente: 'Professor / Docente Proponente',
+  apoio_extensao: 'Apoio à Extensão (NUPEX)',
   admin_extensao: 'Coordenação de Extensão',
 };
 

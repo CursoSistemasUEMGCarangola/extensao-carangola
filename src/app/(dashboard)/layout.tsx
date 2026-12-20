@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { requirePageAuth } from '@/lib/auth/rbac';
+import { createAdminClient } from '@/lib/supabase/server';
 import { logoutAction } from '@/app/actions/auth';
 import { USER_ROLE_LABELS } from '@/lib/constants';
 import type { UserRole } from '@/types/database.types';
@@ -32,13 +33,13 @@ const DASHBOARD_NAV_ITEMS: NavItem[] = [
   {
     href: '/docente',
     label: 'Ações & Eventos',
-    roles: ['admin_extensao', 'docente'],
+    roles: ['admin_extensao', 'apoio_extensao', 'docente'],
     icon: <BookOpen className="w-3.5 h-3.5" aria-hidden="true" />,
   },
   {
     href: '/docente/nova-acao',
     label: 'Cadastrar Evento',
-    roles: ['admin_extensao', 'docente'],
+    roles: ['admin_extensao', 'apoio_extensao', 'docente'],
     icon: <PlusCircle className="w-3.5 h-3.5" aria-hidden="true" />,
   },
   {
@@ -56,13 +57,13 @@ const DASHBOARD_NAV_ITEMS: NavItem[] = [
   {
     href: '/admin/certificados',
     label: 'Certificados',
-    roles: ['admin_extensao'],
+    roles: ['admin_extensao', 'apoio_extensao'],
     icon: <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" />,
   },
   {
     href: '/admin/paex',
     label: 'Central PAEx',
-    roles: ['admin_extensao', 'docente'],
+    roles: ['admin_extensao', 'apoio_extensao', 'docente'],
     icon: <Megaphone className="w-3.5 h-3.5" aria-hidden="true" />,
   },
   {
@@ -74,7 +75,7 @@ const DASHBOARD_NAV_ITEMS: NavItem[] = [
   {
     href: '/monitor/checkin',
     label: 'Check-in Auditório',
-    roles: ['admin_extensao', 'docente', 'monitor'],
+    roles: ['admin_extensao', 'apoio_extensao', 'docente', 'monitor'],
     icon: <QrCode className="w-3.5 h-3.5" aria-hidden="true" />,
   },
 ];
@@ -84,8 +85,17 @@ export default async function DashboardLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const profile = await requirePageAuth(['admin_extensao', 'docente', 'monitor']);
+  const profile = await requirePageAuth(['admin_extensao', 'apoio_extensao', 'docente', 'monitor']);
   const visibleItems = DASHBOARD_NAV_ITEMS.filter((item) => item.roles.includes(profile.role));
+
+  let pendingUsersCount = 0;
+  if (profile.role === 'admin_extensao') {
+    const adminDb = createAdminClient();
+    const { count } = await (adminDb.from('profiles') as any)
+      .select('id', { count: 'exact', head: true })
+      .eq('role', 'desativado');
+    pendingUsersCount = count ?? 0;
+  }
 
   return (
     <div className="min-h-screen bg-slate-50">
@@ -103,6 +113,15 @@ export default async function DashboardLayout({
               >
                 {item.icon}
                 <span>{item.label}</span>
+                {item.href === '/admin/usuarios' && pendingUsersCount > 0 && (
+                  <span
+                    aria-label={`${pendingUsersCount} usuário(s) aguardando ativação`}
+                    title={`${pendingUsersCount} usuário(s) aguardando ativação`}
+                    className="ml-0.5 inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full bg-red-600 text-white text-[10px] font-extrabold leading-none shadow-sm"
+                  >
+                    {pendingUsersCount}
+                  </span>
+                )}
               </Link>
             ))}
           </nav>

@@ -7,7 +7,7 @@ import { ShieldAlert } from 'lucide-react';
 export const dynamic = 'force-dynamic';
 
 export default async function AdminCertificadosPage() {
-  await requirePageAuth(['admin_extensao']);
+  await requirePageAuth(['admin_extensao', 'apoio_extensao']);
 
   const adminDb = createAdminClient();
   const { data: rawCerts } = await (adminDb.from('certificates') as any)

@@ -357,7 +357,7 @@ export async function revokeCertificateAction(
   formData: FormData
 ): Promise<ActionResponse<{ revoked: boolean }>> {
   try {
-    await requireRole(['admin_extensao']);
+    await requireRole(['admin_extensao', 'apoio_extensao']);
   } catch (err: any) {
     return { success: false, error: err.message };
   }

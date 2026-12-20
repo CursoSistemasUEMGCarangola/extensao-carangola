@@ -77,7 +77,7 @@ export async function createEventAction(formData: FormData): Promise<ActionRespo
   // 1. Verificação Zero Trust de RBAC
   let profile;
   try {
-    profile = await requireRole(['docente', 'admin_extensao']);
+    profile = await requireRole(['docente', 'apoio_extensao', 'admin_extensao']);
   } catch (err: any) {
     return { success: false, error: err.message };
   }
@@ -306,7 +306,7 @@ const ConcludeEventSchema = z.object({
 export async function concludeEventAction(eventId: string): Promise<ActionResponse> {
   let profile;
   try {
-    profile = await requireRole(['docente', 'admin_extensao']);
+    profile = await requireRole(['docente', 'apoio_extensao', 'admin_extensao']);
   } catch (err: any) {
     return { success: false, error: err.message };
   }
@@ -384,7 +384,7 @@ export async function updateAndResubmitEventAction(
 ): Promise<ActionResponse> {
   let profile;
   try {
-    profile = await requireRole(['docente', 'admin_extensao']);
+    profile = await requireRole(['docente', 'apoio_extensao', 'admin_extensao']);
   } catch (err: any) {
     return { success: false, error: err.message };
   }

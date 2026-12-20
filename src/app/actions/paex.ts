@@ -61,7 +61,7 @@ export async function createDisseminationPostAction(
 ): Promise<ActionResponse<{ id: string }>> {
   let profile;
   try {
-    profile = await requireRole(['admin_extensao', 'docente']);
+    profile = await requireRole(['admin_extensao', 'apoio_extensao', 'docente']);
   } catch (err: any) {
     return { success: false, error: err.message };
   }
@@ -120,7 +120,7 @@ export async function toggleDisseminationPostVisibilityAction(
   nextPublished: boolean
 ): Promise<ActionResponse> {
   try {
-    await requireRole(['admin_extensao', 'docente']);
+    await requireRole(['admin_extensao', 'apoio_extensao', 'docente']);
   } catch (err: any) {
     return { success: false, error: err.message };
   }
@@ -150,7 +150,7 @@ export async function toggleDisseminationPostVisibilityAction(
  */
 export async function deleteDisseminationPostAction(postId: string): Promise<ActionResponse> {
   try {
-    await requireRole(['admin_extensao']);
+    await requireRole(['admin_extensao', 'apoio_extensao']);
   } catch (err: any) {
     return { success: false, error: err.message };
   }
@@ -184,7 +184,7 @@ export async function saveWeeklyChecklistAction(
 ): Promise<ActionResponse> {
   let profile;
   try {
-    profile = await requireRole(['admin_extensao', 'docente']);
+    profile = await requireRole(['admin_extensao', 'apoio_extensao', 'docente']);
   } catch (err: any) {
     return { success: false, error: err.message };
   }

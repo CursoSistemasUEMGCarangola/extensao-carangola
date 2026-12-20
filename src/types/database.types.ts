@@ -6,7 +6,7 @@ export type Json =
   | { [key: string]: Json | undefined }
   | Json[];
 
-export type UserRole = 'participante' | 'monitor' | 'docente' | 'admin_extensao';
+export type UserRole = 'desativado' | 'participante' | 'monitor' | 'docente' | 'apoio_extensao' | 'admin_extensao';
 export type EventStatus = 'rascunho' | 'submetido' | 'aprovado' | 'em_andamento' | 'encerrado' | 'rejeitado';
 export type ModalityType = 'presencial' | 'remoto' | 'hibrido';
 export type MandateRole = 'coordenador_extensao' | 'diretor_unidade' | 'vice_diretor_unidade';

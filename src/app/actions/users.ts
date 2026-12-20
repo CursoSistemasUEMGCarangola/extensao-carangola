@@ -9,7 +9,7 @@ import { formatCPF, formatMASP, sanitizeDatabaseError, validateCPF } from '@/lib
 import type { ActionResponse } from '@/types/actions';
 import type { UserRole } from '@/types/database.types';
 
-const UserRoleEnum = z.enum(['participante', 'monitor', 'docente', 'admin_extensao'], {
+const UserRoleEnum = z.enum(['desativado', 'participante', 'monitor', 'docente', 'apoio_extensao', 'admin_extensao'], {
   message: 'Papel institucional inválido.',
 });
 
@@ -19,7 +19,22 @@ const CreateUserSchema = z.object({
     .trim()
     .min(3, 'O nome completo deve ter no mínimo 3 caracteres.')
     .max(150, 'Nome muito extenso.'),
-  email: z.string().trim().email('Informe um e-mail válido.').toLowerCase(),
+  email: z
+    .string()
+    .trim()
+    .email('Informe um e-mail institucional válido.')
+    .toLowerCase()
+    .refine((val) => val.endsWith('@uemg.br'), {
+      message: 'O e-mail institucional deve pertencer ao domínio @uemg.br.',
+    }),
+  personal_email: z
+    .string()
+    .trim()
+    .email('Informe um e-mail pessoal válido.')
+    .toLowerCase()
+    .refine((val) => !val.endsWith('@uemg.br'), {
+      message: 'Informe um e-mail pessoal (Gmail, Outlook, Hotmail, etc.) diferente do @uemg.br.',
+    }),
   cpf: z.string().refine((val) => validateCPF(val), {
     message: 'CPF inválido. Verifique os dígitos verificadores.',
   }),
@@ -54,6 +69,7 @@ export async function createUserByAdminAction(
   const parsed = CreateUserSchema.safeParse({
     full_name: String(formData.get('full_name') || ''),
     email: String(formData.get('email') || ''),
+    personal_email: String(formData.get('personal_email') || ''),
     cpf: rawCpf,
     masp: String(formData.get('masp') || '').trim() || undefined,
     password: String(formData.get('password') || ''),
@@ -83,14 +99,17 @@ export async function createUserByAdminAction(
       return { success: false, error: 'Já existe um usuário cadastrado com este CPF.' };
     }
 
-    // 2. Cria o usuário no Supabase Auth com e-mail já confirmado para uso imediato
+    // 2. Cria o usuário no Supabase Auth com e-mail pessoal já confirmado para comunicações e recuperação de senha
     const { data: createdAuth, error: authErr } = await adminDb.auth.admin.createUser({
-      email: parsed.data.email,
+      email: parsed.data.personal_email,
       password: parsed.data.password,
       email_confirm: true,
       user_metadata: {
         full_name: parsed.data.full_name,
         cpf: formattedCpf,
+        masp: formattedMasp,
+        institutional_email: parsed.data.email,
+        personal_email: parsed.data.personal_email,
       },
     });
 
@@ -108,8 +127,9 @@ export async function createUserByAdminAction(
     const { error: profileErr } = await (adminDb.from('profiles') as any).upsert(
       {
         id: newUserId,
-        full_name: parsed.data.full_name,
         email: parsed.data.email,
+        personal_email: parsed.data.personal_email,
+        full_name: parsed.data.full_name,
         cpf: formattedCpf,
         masp: formattedMasp,
         role: parsed.data.role as UserRole,
@@ -178,6 +198,140 @@ export async function updateUserRoleAction(formData: FormData): Promise<ActionRe
 
     if (error) {
       return { success: false, error: sanitizeDatabaseError(error) };
+    }
+
+    revalidatePath('/admin/usuarios');
+    return { success: true };
+  } catch (err: unknown) {
+    return { success: false, error: sanitizeDatabaseError(err) };
+  }
+}
+
+const UpdateUserFullSchema = z.object({
+  userId: z.string().uuid('Identificador de usuário inválido.'),
+  full_name: z.string().trim().min(3, 'Nome completo deve ter ao menos 3 caracteres.').max(150),
+  email: z
+    .string()
+    .trim()
+    .email('E-mail institucional inválido.')
+    .toLowerCase()
+    .refine((val) => val.endsWith('@uemg.br'), {
+      message: 'O e-mail institucional deve pertencer ao domínio @uemg.br.',
+    }),
+  personal_email: z
+    .string()
+    .trim()
+    .email('E-mail pessoal inválido.')
+    .toLowerCase()
+    .refine((val) => !val.endsWith('@uemg.br'), {
+      message: 'Informe um e-mail pessoal diferente de @uemg.br.',
+    }),
+  masp: z.string().trim().max(20).optional(),
+  role: UserRoleEnum,
+});
+
+/**
+ * Atualiza os dados cadastrais completos de um usuário (CRUD - Update).
+ * Exclusivo para admin_extensao.
+ */
+export async function updateUserByAdminAction(formData: FormData): Promise<ActionResponse> {
+  let adminProfile;
+  try {
+    adminProfile = await requireRole(['admin_extensao']);
+  } catch (err: any) {
+    return { success: false, error: err.message };
+  }
+
+  const parsed = UpdateUserFullSchema.safeParse({
+    userId: String(formData.get('userId') || ''),
+    full_name: String(formData.get('full_name') || ''),
+    email: String(formData.get('email') || ''),
+    personal_email: String(formData.get('personal_email') || ''),
+    masp: String(formData.get('masp') || '').trim() || undefined,
+    role: String(formData.get('role') || 'participante'),
+  });
+
+  if (!parsed.success) {
+    return {
+      success: false,
+      error: parsed.error.issues[0]?.message || 'Dados inválidos para atualização.',
+    };
+  }
+
+  if (parsed.data.userId === adminProfile.id && parsed.data.role !== 'admin_extensao') {
+    return {
+      success: false,
+      error: 'Por segurança, você não pode remover seu próprio privilégio de Coordenação de Extensão.',
+    };
+  }
+
+  try {
+    const adminDb = createAdminClient();
+    const formattedMasp = parsed.data.masp ? formatMASP(parsed.data.masp) : null;
+
+    await adminDb.auth.admin.updateUserById(parsed.data.userId, {
+      email: parsed.data.personal_email,
+      user_metadata: {
+        full_name: parsed.data.full_name,
+        masp: formattedMasp,
+        institutional_email: parsed.data.email,
+        personal_email: parsed.data.personal_email,
+      },
+    });
+
+    const { error } = await (adminDb.from('profiles') as any)
+      .update({
+        full_name: parsed.data.full_name,
+        email: parsed.data.email,
+        personal_email: parsed.data.personal_email,
+        masp: formattedMasp,
+        role: parsed.data.role as UserRole,
+        updated_at: new Date().toISOString(),
+      })
+      .eq('id', parsed.data.userId);
+
+    if (error) {
+      return { success: false, error: sanitizeDatabaseError(error) };
+    }
+
+    revalidatePath('/admin/usuarios');
+    return { success: true };
+  } catch (err: unknown) {
+    return { success: false, error: sanitizeDatabaseError(err) };
+  }
+}
+
+/**
+ * Exclui um usuário do sistema (CRUD - Delete).
+ * Exclusivo para admin_extensao, com trava contra auto-exclusão.
+ */
+export async function deleteUserByAdminAction(userId: string): Promise<ActionResponse> {
+  let adminProfile;
+  try {
+    adminProfile = await requireRole(['admin_extensao']);
+  } catch (err: any) {
+    return { success: false, error: err.message };
+  }
+
+  const idCheck = z.string().uuid('Identificador de usuário inválido.').safeParse(userId);
+  if (!idCheck.success) {
+    return { success: false, error: 'Identificador de usuário inválido.' };
+  }
+
+  if (idCheck.data === adminProfile.id) {
+    return {
+      success: false,
+      error: 'Por segurança, você não pode excluir sua própria conta de Coordenação.',
+    };
+  }
+
+  try {
+    const adminDb = createAdminClient();
+    await (adminDb.from('profiles') as any).delete().eq('id', idCheck.data);
+    const { error: authErr } = await adminDb.auth.admin.deleteUser(idCheck.data);
+
+    if (authErr) {
+      return { success: false, error: sanitizeDatabaseError(authErr) };
     }
 
     revalidatePath('/admin/usuarios');
