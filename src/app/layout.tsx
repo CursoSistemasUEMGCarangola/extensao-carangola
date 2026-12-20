@@ -75,33 +75,23 @@ export default function RootLayout({
           </div>
         </div>
 
-        {/* Cabeçalho Principal com Identidade Visual UEMG & Extensão */}
+        {/* Cabeçalho Principal com Identidade Visual da Coordenação de Extensão */}
         <header className="bg-white border-b border-slate-200 sticky top-0 z-40 shadow-sm no-print">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between gap-4">
-            <div className="flex items-center gap-4 sm:gap-6">
-              {/* Logo UEMG */}
-              <Link href="/" className="flex items-center gap-2" aria-label="Página Inicial UEMG">
-                <Image
-                  src="/assets/logos/uemg-logo.png"
-                  alt="Brasão Oficial da UEMG"
-                  width={140}
-                  height={45}
-                  priority
-                  className="h-10 w-auto object-contain"
-                />
-              </Link>
-              
-              <div className="hidden md:block h-8 w-[1px] bg-slate-300" aria-hidden="true" />
-
-              {/* Logo Extensão com Fundo Transparente */}
-              <Link href="/" className="flex items-center gap-2" aria-label="Portal de Extensão">
+            <div className="flex items-center h-full">
+              {/* Logo da Coordenação de Extensão ocupando a altura da barra do header */}
+              <Link
+                href="/"
+                className="flex items-center h-full py-1.5 focus-visible:ring-2 focus-visible:ring-uemg-blue-600 rounded"
+                aria-label="Portal de Extensão UEMG Carangola"
+              >
                 <Image
                   src="/assets/logos/extensao-logo.png"
-                  alt="Extensão UEMG"
-                  width={130}
-                  height={42}
+                  alt="Coordenação de Extensão — UEMG Carangola"
+                  width={240}
+                  height={80}
                   priority
-                  className="h-10 w-auto object-contain"
+                  className="h-full w-auto object-contain"
                 />
               </Link>
             </div>
@@ -150,15 +140,31 @@ export default function RootLayout({
         <footer className="bg-uemg-blue-950 text-white border-t border-uemg-blue-900 mt-16 no-print">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
             <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-              <div>
-                <h3 className="text-sm font-bold text-slate-200 tracking-wider uppercase mb-3">
-                  UEMG — Unidade Carangola
-                </h3>
-                <p className="text-xs text-slate-400 leading-relaxed">
-                  Núcleo de Pesquisa e Extensão (NUPEX)<br />
-                  Praça dos Estudantes, 23 — Santa Emília<br />
-                  Carangola - MG, CEP 36800-000
-                </p>
+              <div className="flex items-center justify-between gap-4">
+                <div>
+                  <h3 className="text-sm font-bold text-slate-200 tracking-wider uppercase mb-3">
+                    UEMG — Unidade Carangola
+                  </h3>
+                  <p className="text-xs text-slate-400 leading-relaxed">
+                    Núcleo de Pesquisa e Extensão (NUPEX)<br />
+                    Praça dos Estudantes, 23 — Santa Emília<br />
+                    Carangola - MG, CEP 36800-000
+                  </p>
+                </div>
+
+                <Link
+                  href="/"
+                  aria-label="UEMG Unidade Carangola"
+                  className="flex-shrink-0 rounded-full focus-visible:ring-2 focus-visible:ring-uemg-gold"
+                >
+                  <Image
+                    src="/assets/logos/uemg-logo.png"
+                    alt="Logomarca da UEMG Unidade Carangola"
+                    width={96}
+                    height={96}
+                    className="h-24 w-24 rounded-full bg-white p-1 object-contain shadow-sm"
+                  />
+                </Link>
               </div>
 
               <div>
