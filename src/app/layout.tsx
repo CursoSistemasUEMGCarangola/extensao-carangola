@@ -140,18 +140,7 @@ export default function RootLayout({
         <footer className="bg-uemg-blue-950 text-white border-t border-uemg-blue-900 mt-16 no-print">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
             <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-              <div className="flex items-center justify-between gap-4">
-                <div>
-                  <h3 className="text-sm font-bold text-slate-200 tracking-wider uppercase mb-3">
-                    UEMG — Unidade Carangola
-                  </h3>
-                  <p className="text-xs text-slate-400 leading-relaxed">
-                    Núcleo de Pesquisa e Extensão (NUPEX)<br />
-                    Praça dos Estudantes, 23 — Santa Emília<br />
-                    Carangola - MG, CEP 36800-000
-                  </p>
-                </div>
-
+              <div className="flex items-center gap-4">
                 <Link
                   href="/"
                   aria-label="UEMG Unidade Carangola"
@@ -165,6 +154,17 @@ export default function RootLayout({
                     className="h-24 w-24 rounded-full bg-white p-1 object-contain shadow-sm"
                   />
                 </Link>
+
+                <div>
+                  <h3 className="text-sm font-bold text-slate-200 tracking-wider uppercase mb-3">
+                    UEMG — Unidade Carangola
+                  </h3>
+                  <p className="text-xs text-slate-400 leading-relaxed">
+                    Núcleo de Pesquisa e Extensão (NUPEX)<br />
+                    Praça dos Estudantes, 23 — Santa Emília<br />
+                    Carangola - MG, CEP 36800-000
+                  </p>
+                </div>
               </div>
 
               <div>
