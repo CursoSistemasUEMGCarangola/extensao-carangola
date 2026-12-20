@@ -139,8 +139,8 @@ export default function RootLayout({
         {/* Rodapé Institucional */}
         <footer className="bg-uemg-blue-950 text-white border-t border-uemg-blue-900 mt-16 no-print">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-              <div className="flex items-center gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-8 items-start">
+              <div className="flex items-start gap-4">
                 <Link
                   href="/"
                   aria-label="UEMG Unidade Carangola"
@@ -183,17 +183,17 @@ export default function RootLayout({
                 </h3>
                 <ul className="text-xs text-slate-400 space-y-1.5">
                   <li>
-                    <Link href="/eventos" className="hover:text-white transition-colors underline">
+                    <Link href="/eventos" className="hover:text-white transition-colors">
                       Vitrine de Divulgação Científica & Extensão
                     </Link>
                   </li>
                   <li>
-                    <Link href="/seminario" className="hover:text-white transition-colors underline">
+                    <Link href="/seminario" className="hover:text-white transition-colors">
                       Seminário P&amp;E (Pesquisa e Extensão)
                     </Link>
                   </li>
                   <li>
-                    <Link href="/validar" className="hover:text-white transition-colors underline">
+                    <Link href="/validar" className="hover:text-white transition-colors">
                       Conferência de Autenticidade por Código
                     </Link>
                   </li>
@@ -206,21 +206,6 @@ export default function RootLayout({
                     >
                       Portal da Transparência UEMG
                     </a>
-                  </li>
-                  <li>
-                    <Link href="/sobre" className="hover:text-white transition-colors underline">
-                      Sobre o Portal
-                    </Link>
-                  </li>
-                  <li>
-                    <Link href="/privacidade" className="hover:text-white transition-colors underline">
-                      Política de Privacidade (LGPD)
-                    </Link>
-                  </li>
-                  <li>
-                    <Link href="/termos-de-uso" className="hover:text-white transition-colors underline">
-                      Termos de Uso
-                    </Link>
                   </li>
                   <li>
                     <span className="text-slate-400">
