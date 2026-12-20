@@ -2,7 +2,7 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { getCurrentProfile } from '@/lib/auth/rbac';
-import { maskCPF, maskEmail, formatDisplayDate } from '@/lib/utils';
+import { maskCPF, sanitizeCsvCell } from '@/lib/utils';
 
 export async function GET(request: NextRequest) {
   try {
@@ -17,7 +17,7 @@ export async function GET(request: NextRequest) {
     const { searchParams } = new URL(request.url);
     const format = searchParams.get('format') || 'csv';
 
-    const supabase = createClient();
+    const supabase = await createClient();
 
     // 2. Extração de todas as certidões e eventos
     const { data: certs, error } = await (supabase.from('certificates') as any)
@@ -88,22 +88,19 @@ export async function GET(request: NextRequest) {
         'MOTIVO_REVOGACAO',
       ];
 
-      const cleanCsvField = (val: string | number) =>
-        `"${String(val).replace(/"/g, '""').replace(/[\r\n]+/g, ' ')}"`;
-
       const rows = records.map((r: any) => [
-        cleanCsvField(r.validationCode),
-        cleanCsvField(r.system),
-        cleanCsvField(r.externalId),
-        cleanCsvField(r.eventTitle),
+        sanitizeCsvCell(r.validationCode),
+        sanitizeCsvCell(r.system),
+        sanitizeCsvCell(r.externalId),
+        sanitizeCsvCell(r.eventTitle),
         r.workloadHours,
-        cleanCsvField(r.seiProcess),
-        cleanCsvField(r.participantName),
-        cleanCsvField(r.cpfMasked),
-        cleanCsvField(r.issuedAt),
-        cleanCsvField(r.sha256Hash),
-        cleanCsvField(r.isRevoked),
-        cleanCsvField(r.revocationReason),
+        sanitizeCsvCell(r.seiProcess),
+        sanitizeCsvCell(r.participantName),
+        sanitizeCsvCell(r.cpfMasked),
+        sanitizeCsvCell(r.issuedAt),
+        sanitizeCsvCell(r.sha256Hash),
+        sanitizeCsvCell(r.isRevoked),
+        sanitizeCsvCell(r.revocationReason),
       ]);
 
       const csvContent = [headers.join(','), ...rows.map((r: any) => r.join(','))].join('\n');

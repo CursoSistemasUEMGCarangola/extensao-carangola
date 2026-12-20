@@ -3,8 +3,12 @@ import Image from 'next/image';
 import type { Metadata } from 'next';
 import { createClient } from '@/lib/supabase/server';
 import { formatDisplayDate } from '@/lib/utils';
-import { ACADEMIC_SYSTEM_LABELS } from '@/lib/constants';
-import type { AcademicSystemType, Event, EventSession } from '@/types/database.types';
+import {
+  ACADEMIC_SYSTEM_LABELS,
+  PAEX_MANDATORY_CITATION,
+  POLICY_AXIS_LABELS,
+} from '@/lib/constants';
+import type { Event, EventSession, PolicyAxisType } from '@/types/database.types';
 import { RegistrationForm } from './RegistrationForm';
 import {
   Calendar,
@@ -12,19 +16,22 @@ import {
   MapPin,
   Building,
   CheckCircle2,
-  Users,
   Award,
+  Megaphone,
+  ExternalLink,
+  Sparkles,
 } from 'lucide-react';
 
 interface EventPageProps {
-  params: { id: string };
+  params: Promise<{ id: string }>;
 }
 
 export async function generateMetadata({ params }: EventPageProps): Promise<Metadata> {
-  const supabase = createClient();
+  const { id } = await params;
+  const supabase = await createClient();
   const { data: event } = await (supabase.from('events') as any)
-    .select('title, description, workload_hours')
-    .eq('id', params.id)
+    .select('title, description, public_summary, workload_hours')
+    .eq('id', id)
     .single();
 
   if (!event) {
@@ -33,20 +40,23 @@ export async function generateMetadata({ params }: EventPageProps): Promise<Meta
     };
   }
 
+  const accessibleSummary =
+    event.public_summary ||
+    event.description ||
+    `Participe da ação extensionista "${event.title}" na UEMG Unidade Carangola. Carga horária: ${event.workload_hours}h.`;
+
   return {
     title: `${event.title} | Extensão UEMG Carangola`,
-    description:
-      event.description ||
-      `Participe da ação extensionista "${event.title}" na UEMG Unidade Carangola. Carga horária: ${event.workload_hours}h.`,
+    description: accessibleSummary,
     openGraph: {
       title: `${event.title} | UEMG Carangola`,
-      description: `Inscrições abertas para a ação extensionista universitária com emissão de certificado oficial (${event.workload_hours}h).`,
+      description: accessibleSummary,
       images: [
         {
-          url: '/assets/photos/fachada-1.jpg',
+          url: '/assets/images/fachada-diurna.jpg',
           width: 1200,
           height: 630,
-          alt: 'Fachada da UEMG Unidade Carangola',
+          alt: 'Fachada Diurna da UEMG Unidade Carangola',
         },
       ],
       type: 'website',
@@ -55,12 +65,13 @@ export async function generateMetadata({ params }: EventPageProps): Promise<Meta
 }
 
 export default async function PublicEventPage({ params }: EventPageProps) {
-  const supabase = createClient();
+  const { id } = await params;
+  const supabase = await createClient();
 
   // 1. Busca os dados da ação extensionista
   const { data: event } = await (supabase.from('events') as any)
     .select('*')
-    .eq('id', params.id)
+    .eq('id', id)
     .single();
 
   if (!event || !['aprovado', 'em_andamento', 'encerrado'].includes(event.status)) {
@@ -85,17 +96,25 @@ export default async function PublicEventPage({ params }: EventPageProps) {
         <div className="relative rounded-3xl overflow-hidden shadow-elevation border border-slate-200 bg-uemg-blue-900 text-white">
           <div className="absolute inset-0 opacity-20">
             <Image
-              src="/assets/photos/fachada-1.jpg"
-              alt="Fachada UEMG Carangola"
+              src="/assets/images/fachada-diurna.jpg"
+              alt="Fachada Diurna da UEMG Unidade Carangola"
               fill
               className="object-cover"
               priority
             />
           </div>
           <div className="relative z-10 p-6 sm:p-12 space-y-4">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 backdrop-blur-md text-xs font-semibold uppercase tracking-wider text-uemg-yellow-400 border border-white/10">
-              <Building className="w-3.5 h-3.5" />
-              Universidade do Estado de Minas Gerais • Unidade Carangola
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 backdrop-blur-md text-xs font-semibold uppercase tracking-wider text-uemg-yellow-400 border border-white/10">
+                <Building className="w-3.5 h-3.5" aria-hidden="true" />
+                Universidade do Estado de Minas Gerais • Unidade Carangola
+              </div>
+              {typedEvent.paex_ack && (
+                <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-uemg-gold text-slate-950 text-xs font-extrabold uppercase tracking-wider">
+                  <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
+                  Apoio: {PAEX_MANDATORY_CITATION}
+                </div>
+              )}
             </div>
 
             <h1 className="text-2xl sm:text-4xl font-extrabold tracking-tight leading-tight">
@@ -130,6 +149,64 @@ export default async function PublicEventPage({ params }: EventPageProps) {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
           {/* Coluna da Esquerda: Detalhes, Ementa & Sessões */}
           <div className="lg:col-span-7 space-y-6">
+            {/* Bloco de Divulgação Científica em Linguagem Acessível & Eixos */}
+            {(typedEvent.public_summary ||
+              typedEvent.dissemination_url ||
+              (typedEvent.policy_axes && typedEvent.policy_axes.length > 0)) && (
+              <div className="bg-white rounded-2xl border border-uemg-blue-200 shadow-soft p-6 sm:p-8 space-y-4">
+                <div className="flex items-center justify-between gap-3 flex-wrap border-b border-slate-100 pb-3">
+                  <div className="flex items-center gap-2">
+                    <Megaphone className="w-5 h-5 text-uemg-blue-700" aria-hidden="true" />
+                    <h2 className="text-lg font-bold text-slate-900">
+                      Divulgação Científica & Articulação Institucional
+                    </h2>
+                  </div>
+                  {typedEvent.paex_ack && (
+                    <span className="text-xs font-bold px-2.5 py-1 rounded-full bg-uemg-blue-50 text-uemg-blue-900 border border-uemg-blue-200">
+                      Apoio Institucional: {PAEX_MANDATORY_CITATION}
+                    </span>
+                  )}
+                </div>
+
+                {typedEvent.public_summary && (
+                  <p className="text-sm text-slate-800 leading-relaxed whitespace-pre-line">
+                    {typedEvent.public_summary}
+                  </p>
+                )}
+
+                <div className="flex flex-wrap gap-2">
+                  {(typedEvent.policy_axes && typedEvent.policy_axes.length > 0
+                    ? typedEvent.policy_axes
+                    : (['extensao'] as PolicyAxisType[])
+                  ).map((axis) => {
+                    const meta = POLICY_AXIS_LABELS[axis] || POLICY_AXIS_LABELS.extensao;
+                    return (
+                      <span
+                        key={axis}
+                        className={`text-xs font-bold px-2.5 py-1 rounded-lg border ${meta.color}`}
+                      >
+                        {meta.label}
+                      </span>
+                    );
+                  })}
+                </div>
+
+                {typedEvent.dissemination_url && (
+                  <div className="pt-2">
+                    <a
+                      href={typedEvent.dissemination_url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-2 text-xs font-bold text-uemg-blue-700 hover:text-uemg-blue-900 underline focus-visible:ring-2 focus-visible:ring-uemg-blue-600 rounded px-1"
+                    >
+                      Acessar material complementar / publicação multiplataforma
+                      <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
+                    </a>
+                  </div>
+                )}
+              </div>
+            )}
+
             {/* Ementa e Descrição */}
             <div className="bg-white rounded-2xl border border-slate-200 shadow-soft p-6 sm:p-8 space-y-4">
               <h2 className="text-lg font-bold text-slate-900 border-b border-slate-100 pb-3">

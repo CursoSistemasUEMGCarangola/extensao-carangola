@@ -2,15 +2,24 @@
 
 // Lógica de Segurança Zero Trust: Desacoplamento SEI-MG e Rastreabilidade Processual
 import { z } from 'zod';
+import { revalidatePath } from 'next/cache';
 import { createClient } from '@/lib/supabase/server';
 import { requireRole } from '@/lib/auth/rbac';
-import { formatDisplayDate, sanitizeDatabaseError, maskCPF } from '@/lib/utils';
+import { formatDisplayDate, sanitizeDatabaseError, maskCPF, maskEmail } from '@/lib/utils';
+import { resolveEventDateRange, resolveMandateAuthorities } from '@/lib/domain-mappers';
+import { getClientIp } from '@/lib/server-utils';
 import type { ActionResponse } from '@/types/actions';
+
+const eventIdSchema = z.string().uuid('ID do evento inválido.');
 
 const updateSeiSchema = z.object({
   eventId: z.string().uuid('ID do evento inválido.'),
-  seiProcessNumber: z.string().min(5, 'Informe o número do processo SEI-MG autuado.').max(64),
-  seiDocumentId: z.string().max(64).optional().nullable(),
+  seiProcessNumber: z
+    .string()
+    .trim()
+    .min(5, 'Informe o número do processo SEI-MG autuado.')
+    .max(64),
+  seiDocumentId: z.string().trim().max(64).optional().nullable(),
 });
 
 export interface SeiConcluinte {
@@ -46,17 +55,27 @@ export interface SeiPackageData {
 }
 
 /**
- * Obtém o pacote consolidado para autuação e despacho no SEI-MG
+ * Obtém o pacote consolidado para autuação e despacho no SEI-MG (Air-Gapped)
  */
 export async function getSeiPackageDataAction(
   eventId: string
 ): Promise<ActionResponse<SeiPackageData>> {
-  try {
-    // Validando RBAC aqui (Apenas admin e docentes podem gerar pacote SEI)
-    const profile = await requireRole(['admin_extensao', 'docente']);
-    const supabase = createClient();
+  const parsedEventId = eventIdSchema.safeParse(eventId);
+  if (!parsedEventId.success) {
+    return { success: false, error: 'Identificador de ação inválido.' };
+  }
 
-    // 1. Busca dados do evento e suas sessões
+  let profile;
+  try {
+    profile = await requireRole(['admin_extensao', 'docente']);
+  } catch (err: any) {
+    return { success: false, error: err.message };
+  }
+
+  try {
+    const supabase = await createClient();
+
+    // 1. Busca dados do evento e suas sessões (incluindo coordinator_id para checagem anti-IDOR)
     const { data: event, error: eventErr } = await (supabase.from('events') as any)
       .select(`
         id,
@@ -66,6 +85,7 @@ export async function getSeiPackageDataAction(
         external_registry_id,
         workload_hours,
         location,
+        coordinator_id,
         sei_process_number,
         sei_document_id,
         created_at,
@@ -74,73 +94,68 @@ export async function getSeiPackageDataAction(
           end_time
         )
       `)
-      .eq('id', eventId)
+      .eq('id', parsedEventId.data)
       .single();
 
     if (eventErr || !event) {
       return { success: false, error: 'Ação extensionista não encontrada.' };
     }
 
-    const sessions = Array.isArray(event.event_sessions) ? event.event_sessions : [];
-    const startDate = sessions.length > 0
-      ? sessions.map((s: any) => s.start_time).sort()[0]
-      : event.created_at;
-    const endDate = sessions.length > 0
-      ? sessions.map((s: any) => s.end_time).sort().reverse()[0]
-      : event.created_at;
+    // Proteção Anti-IDOR: Docente só acessa pacote SEI de ação sob sua própria coordenação
+    if (profile.role === 'docente' && event.coordinator_id !== profile.id) {
+      return {
+        success: false,
+        error: 'Acesso negado: você só pode consultar pacotes SEI de ações sob sua coordenação.',
+      };
+    }
 
-    // 2. Busca mandatos vigentes
-    const { data: mandates } = await (supabase.from('mandates') as any)
-      .select('role, authority_name, masp')
-      .eq('is_active', true);
+    const { startDate, endDate } = resolveEventDateRange(
+      event.event_sessions,
+      event.created_at
+    );
 
-    const coordinator = mandates?.find((m: any) => m.role === 'coordenador_extensao');
-    const director = mandates?.find((m: any) => m.role === 'diretor_unidade');
+    // 2. Busca mandatos vigentes e concluintes em paralelo
+    const [{ data: mandates }, { data: registrations }] = await Promise.all([
+      (supabase.from('mandates') as any)
+        .select('role, authority_name, masp, official_act')
+        .eq('is_active', true),
+      (supabase.from('registrations') as any)
+        .select(`
+          id,
+          participant_name,
+          participant_cpf,
+          participant_email,
+          attended,
+          certificates (
+            validation_code,
+            sha256_hash
+          )
+        `)
+        .eq('event_id', event.id)
+        .eq('attended', true)
+        .order('participant_name', { ascending: true }),
+    ]);
 
-    // 3. Busca concluintes com presença confirmada e suas certidões
-    const { data: registrations } = await (supabase.from('registrations') as any)
-      .select(`
-        id,
-        participant_name,
-        participant_cpf,
-        participant_email,
-        attended,
-        certificates (
-          validation_code,
-          sha256_hash
-        )
-      `)
-      .eq('event_id', event.id)
-      .eq('attended', true)
-      .order('participant_name', { ascending: true });
+    const resolvedAuthorities = resolveMandateAuthorities(mandates);
 
+    // 3. Mascaramento LGPD compulsório de CPF e E-mail na relação nominal
     const concluintes: SeiConcluinte[] = (registrations || []).map((r: any) => {
       const cert = Array.isArray(r.certificates) ? r.certificates[0] : r.certificates;
       return {
         registrationId: r.id,
         fullName: r.participant_name,
         cpfMasked: maskCPF(r.participant_cpf),
-        emailMasked: r.participant_email,
+        emailMasked: maskEmail(r.participant_email),
         validationCode: cert?.validation_code || null,
         sha256Hash: cert?.sha256_hash || null,
       };
     });
 
-    const coordinatorName = coordinator?.authority_name || 'Prof. Coordenador de Extensão';
-    const coordinatorMasp = coordinator?.masp || '1.234.567-8';
-    const directorName = director?.authority_name || 'Prof. Diretor da Unidade Carangola';
-    const directorMasp = director?.masp || '8.765.432-1';
-
     const systemLabel = (event.registry_system || 'SIGA').toUpperCase();
     const externalId = event.external_registry_id || event.siga_id;
+    const todayStr = formatDisplayDate(new Date().toISOString());
 
     // 4. Compilação da Minuta Padrão de Despacho SEI-MG
-    const todayStr = new Date().toLocaleDateString('pt-BR', {
-      day: '2-digit',
-      month: 'long',
-      year: 'numeric',
-    });
-
     const standardDispatchText = [
       `UNIVERSIDADE DO ESTADO DE MINAS GERAIS — UEMG`,
       `UNIDADE ACADÊMICA DE CARANGOLA`,
@@ -166,12 +181,12 @@ export async function getSeiPackageDataAction(
       `Carangola, ${todayStr}.`,
       ``,
       `_____________________________________________`,
-      `${coordinatorName}`,
-      `Coordenador de Extensão — NUPEX / Carangola (MASP: ${coordinatorMasp})`,
+      `${resolvedAuthorities.coordinator.name}`,
+      `Coordenador de Extensão — NUPEX / Carangola (MASP: ${resolvedAuthorities.coordinator.masp})`,
       ``,
       `_____________________________________________`,
-      `${directorName}`,
-      `Diretor da Unidade Carangola — UEMG (MASP: ${directorMasp})`,
+      `${resolvedAuthorities.director.name}`,
+      `Diretor da Unidade Carangola — UEMG (MASP: ${resolvedAuthorities.director.masp})`,
     ].join('\n');
 
     return {
@@ -183,17 +198,17 @@ export async function getSeiPackageDataAction(
           sigaId: externalId,
           systemType: systemLabel,
           workloadHours: event.workload_hours,
-          startDate: startDate,
-          endDate: endDate,
+          startDate,
+          endDate,
           location: event.location || 'UEMG Carangola',
           seiProcessNumber: event.sei_process_number,
           seiDocumentId: event.sei_document_id,
         },
         authorities: {
-          coordinatorName,
-          coordinatorMasp,
-          directorName,
-          directorMasp,
+          coordinatorName: resolvedAuthorities.coordinator.name,
+          coordinatorMasp: resolvedAuthorities.coordinator.masp,
+          directorName: resolvedAuthorities.director.name,
+          directorMasp: resolvedAuthorities.director.masp,
         },
         concluintes,
         standardDispatchText,
@@ -213,48 +228,64 @@ export async function getSeiPackageDataAction(
 export async function updateEventSeiInfoAction(
   formData: FormData
 ): Promise<ActionResponse<{ success: boolean }>> {
+  let profile;
   try {
-    // Validando RBAC aqui (Apenas admin_extensao vincula o processo SEI)
-    const profile = await requireRole(['admin_extensao']);
-    const supabase = createClient();
+    profile = await requireRole(['admin_extensao']);
+  } catch (err: any) {
+    return { success: false, error: err.message };
+  }
 
-    const data = {
-      eventId: String(formData.get('eventId') || ''),
-      seiProcessNumber: String(formData.get('seiProcessNumber') || '').trim(),
-      seiDocumentId: String(formData.get('seiDocumentId') || '').trim() || null,
+  const parsed = updateSeiSchema.safeParse({
+    eventId: String(formData.get('eventId') || ''),
+    seiProcessNumber: String(formData.get('seiProcessNumber') || ''),
+    seiDocumentId: String(formData.get('seiDocumentId') || '').trim() || null,
+  });
+
+  if (!parsed.success) {
+    return {
+      success: false,
+      error: parsed.error.issues[0]?.message || 'Dados do processo SEI inválidos.',
     };
+  }
 
-    const validated = updateSeiSchema.parse(data);
+  try {
+    const supabase = await createClient();
+
+    const { data: currentEvent, error: fetchErr } = await (supabase.from('events') as any)
+      .select('id, status')
+      .eq('id', parsed.data.eventId)
+      .single();
+
+    if (fetchErr || !currentEvent) {
+      return { success: false, error: 'Ação extensionista não encontrada.' };
+    }
 
     const { error: updateErr } = await (supabase.from('events') as any)
       .update({
-        sei_process_number: validated.seiProcessNumber,
-        sei_document_id: validated.seiDocumentId,
+        sei_process_number: parsed.data.seiProcessNumber,
+        sei_document_id: parsed.data.seiDocumentId,
       })
-      .eq('id', validated.eventId);
+      .eq('id', parsed.data.eventId);
 
     if (updateErr) {
       return { success: false, error: sanitizeDatabaseError(updateErr) };
     }
 
-    // Grava log na trilha de auditoria
+    // Grava log na trilha de auditoria usando as colunas reais do schema PostgreSQL (auditor_id)
     await (supabase.from('event_audit_logs') as any).insert({
-      event_id: validated.eventId,
-      auditor_profile_id: profile.id,
-      auditor_masp: profile.masp || 'N/A',
-      previous_status: 'aprovado',
-      new_status: 'aprovado',
-      justification: `Vinculação ao Processo SEI-MG nº ${validated.seiProcessNumber}${
-        validated.seiDocumentId ? ` (Documento SEI nº ${validated.seiDocumentId})` : ''
+      event_id: parsed.data.eventId,
+      auditor_id: profile.id,
+      previous_status: currentEvent.status,
+      new_status: currentEvent.status,
+      justification: `Vinculação ao Processo SEI-MG nº ${parsed.data.seiProcessNumber}${
+        parsed.data.seiDocumentId ? ` (Documento SEI nº ${parsed.data.seiDocumentId})` : ''
       }`,
-      ip_address: '0.0.0.0',
+      ip_address: await getClientIp(),
     });
 
+    revalidatePath('/auditoria');
     return { success: true, data: { success: true } };
   } catch (err: unknown) {
-    if (err instanceof z.ZodError) {
-      return { success: false, error: err.errors[0]?.message || 'Dados inválidos.' };
-    }
     return {
       success: false,
       error: sanitizeDatabaseError(err),

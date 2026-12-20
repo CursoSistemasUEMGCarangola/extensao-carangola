@@ -9,7 +9,7 @@ export default async function DadosAdminPage() {
   // 1. Auditoria de Segurança Zero Trust no Servidor
   const profile = await requirePageAuth(['admin_extensao']);
 
-  const supabase = createClient();
+  const supabase = await createClient();
 
   // 2. Busca histórico recente de backups gravados
   const { data: backups } = await (supabase.from('system_backups') as any)

@@ -25,12 +25,12 @@ export async function loginAction(formData: FormData): Promise<ActionResponse> {
   if (!validation.success) {
     return {
       success: false,
-      error: validation.error.errors[0]?.message || 'Credenciais inválidas.',
+      error: validation.error.issues[0]?.message || 'Credenciais inválidas.',
     };
   }
 
   const { email, password } = validation.data;
-  const supabase = createClient();
+  const supabase = await createClient();
 
   const { error: signInError } = await supabase.auth.signInWithPassword({
     email,
@@ -50,7 +50,7 @@ export async function loginAction(formData: FormData): Promise<ActionResponse> {
 }
 
 export async function logoutAction(): Promise<void> {
-  const supabase = createClient();
+  const supabase = await createClient();
   await supabase.auth.signOut();
   revalidatePath('/', 'layout');
   redirect('/login');

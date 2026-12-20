@@ -1,14 +1,14 @@
 import { type NextRequest } from 'next/server';
 import { updateSession } from '@/lib/supabase/middleware';
 
-export async function middleware(request: NextRequest) {
+export async function proxy(request: NextRequest) {
   return await updateSession(request);
 }
 
 export const config = {
   matcher: [
     /*
-     * Aplica middleware em todas as rotas de requisição exceto:
+     * Aplica proxy de sessão e guarda antecipada em todas as rotas exceto:
      * - _next/static (arquivos estáticos)
      * - _next/image (otimização de imagens)
      * - favicon.ico, icon.png (ícones)

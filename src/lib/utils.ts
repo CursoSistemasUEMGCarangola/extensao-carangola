@@ -164,4 +164,17 @@ export function resolveEarliestTimestamp(
   return tExisting < tIncoming ? existingTimestamp : incomingTimestamp;
 }
 
+/**
+ * Sanitiza células para exportação CSV protegendo contra quebras de linha e CSV Formula Injection (DDE).
+ */
+export function sanitizeCsvCell(val: string | number | null | undefined): string {
+  if (val === null || val === undefined) return '""';
+  if (typeof val === 'number') return String(val);
+  let cleaned = String(val).replace(/[\r\n]+/g, ' ').trim();
+  if (/^[=+\-@\t]/.test(cleaned)) {
+    cleaned = `'${cleaned}`;
+  }
+  return `"${cleaned.replace(/"/g, '""')}"`;
+}
+
 

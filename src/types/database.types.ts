@@ -11,6 +11,20 @@ export type EventStatus = 'rascunho' | 'submetido' | 'aprovado' | 'em_andamento'
 export type ModalityType = 'presencial' | 'remoto' | 'hibrido';
 export type MandateRole = 'coordenador_extensao' | 'diretor_unidade';
 export type AcademicSystemType = 'siga' | 'suap' | 'sigaa' | 'outro';
+export type PolicyAxisType =
+  | 'extensao'
+  | 'pesquisa'
+  | 'nae_inclusao'
+  | 'nit_inovacao'
+  | 'aici_internacionalizacao'
+  | 'periodicos';
+export type DisseminationChannelType =
+  | 'portal'
+  | 'redes_sociais'
+  | 'mural_qrcode'
+  | 'seminario_pwa'
+  | 'boletim_institucional'
+  | 'periodico_cientifico';
 
 export interface Database {
   public: {
@@ -109,6 +123,10 @@ export interface Database {
           legal_accepted_ip: string | null;
           sei_process_number: string | null;
           sei_document_id: string | null;
+          policy_axes: PolicyAxisType[];
+          public_summary: string | null;
+          dissemination_url: string | null;
+          paex_ack: boolean;
           created_at: string;
           updated_at: string;
         };
@@ -133,6 +151,10 @@ export interface Database {
           legal_accepted_ip?: string | null;
           sei_process_number?: string | null;
           sei_document_id?: string | null;
+          policy_axes?: PolicyAxisType[];
+          public_summary?: string | null;
+          dissemination_url?: string | null;
+          paex_ack?: boolean;
           created_at?: string;
           updated_at?: string;
         };
@@ -157,6 +179,10 @@ export interface Database {
           legal_accepted_ip?: string | null;
           sei_process_number?: string | null;
           sei_document_id?: string | null;
+          policy_axes?: PolicyAxisType[];
+          public_summary?: string | null;
+          dissemination_url?: string | null;
+          paex_ack?: boolean;
           created_at?: string;
           updated_at?: string;
         };
@@ -330,6 +356,84 @@ export interface Database {
         };
         Relationships: [];
       };
+      dissemination_posts: {
+        Row: {
+          id: string;
+          event_id: string | null;
+          title: string;
+          summary: string;
+          channel: DisseminationChannelType;
+          policy_axes: PolicyAxisType[];
+          external_url: string | null;
+          paex_ack: boolean;
+          is_published: boolean;
+          author_id: string | null;
+          published_at: string;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          event_id?: string | null;
+          title: string;
+          summary: string;
+          channel?: DisseminationChannelType;
+          policy_axes?: PolicyAxisType[];
+          external_url?: string | null;
+          paex_ack?: boolean;
+          is_published?: boolean;
+          author_id?: string | null;
+          published_at?: string;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          event_id?: string | null;
+          title?: string;
+          summary?: string;
+          channel?: DisseminationChannelType;
+          policy_axes?: PolicyAxisType[];
+          external_url?: string | null;
+          paex_ack?: boolean;
+          is_published?: boolean;
+          author_id?: string | null;
+          published_at?: string;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      system_backups: {
+        Row: {
+          id: string;
+          created_at: string;
+          created_by: string | null;
+          checksum_sha256: string;
+          total_records: number;
+          backup_type: string;
+          metadata: Json;
+        };
+        Insert: {
+          id?: string;
+          created_at?: string;
+          created_by?: string | null;
+          checksum_sha256: string;
+          total_records?: number;
+          backup_type?: string;
+          metadata?: Json;
+        };
+        Update: {
+          id?: string;
+          created_at?: string;
+          created_by?: string | null;
+          checksum_sha256?: string;
+          total_records?: number;
+          backup_type?: string;
+          metadata?: Json;
+        };
+        Relationships: [];
+      };
     };
     Views: {
       [_ in never]: never;
@@ -357,3 +461,4 @@ export type Event = Tables<'events'>;
 export type Registration = Tables<'registrations'>;
 export type EventSession = Tables<'event_sessions'>;
 export type Certificate = Tables<'certificates'>;
+export type DisseminationPost = Tables<'dissemination_posts'>;

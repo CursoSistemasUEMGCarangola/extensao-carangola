@@ -12,7 +12,7 @@ export default async function MandatosAdminPage() {
   // 1. Auditoria de Segurança Zero Trust no SSR
   const profile = await requirePageAuth(['admin_extensao']);
 
-  const supabase = createClient();
+  const supabase = await createClient();
 
   // 2. Consulta de mandatos
   const { data } = await supabase

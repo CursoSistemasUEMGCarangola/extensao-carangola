@@ -11,13 +11,15 @@ import { formatMASP, sanitizeDatabaseError } from '@/lib/utils';
 
 const CreateMandateSchema = z.object({
   role: z.enum(['coordenador_extensao', 'diretor_unidade'], {
-    errorMap: () => ({ message: 'Papel do mandato inválido.' }),
+    message: 'Papel do mandato inválido.',
   }),
   authority_name: z.string().min(3, 'Nome da autoridade deve conter ao menos 3 caracteres.').trim(),
   masp: z.string().min(3, 'MASP institucional é obrigatório.').transform(formatMASP),
   official_act: z.string().min(5, 'Ato normativo (Portaria/Resolução) é obrigatório.').trim(),
   start_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Data de início deve estar no formato AAAA-MM-DD.'),
 });
+
+const MandateIdSchema = z.string().uuid('Identificador de mandato inválido.');
 
 /**
  * Cria ou substitui o mandato ativo de uma autoridade signatária.
@@ -44,12 +46,12 @@ export async function createMandateAction(formData: FormData): Promise<ActionRes
   if (!validation.success) {
     return {
       success: false,
-      error: validation.error.errors[0]?.message || 'Dados inválidos.',
+      error: validation.error.issues[0]?.message || 'Dados inválidos.',
     };
   }
 
   const { role, authority_name, masp, official_act, start_date } = validation.data;
-  const supabase = createClient();
+  const supabase = await createClient();
 
   try {
     // 3. Desativação do titular ativo anterior para o mesmo cargo
@@ -93,16 +95,24 @@ export async function deactivateMandateAction(mandateId: string): Promise<Action
     return { success: false, error: err.message };
   }
 
-  const supabase = createClient();
+  const parsedId = MandateIdSchema.safeParse(mandateId);
+  if (!parsedId.success) {
+    return {
+      success: false,
+      error: parsedId.error.issues[0]?.message || 'Identificador de mandato inválido.',
+    };
+  }
+
+  const supabase = await createClient();
   const today = new Date().toISOString().split('T')[0];
 
   const table = supabase.from('mandates') as any;
   const { error } = await table
     .update({ is_active: false, end_date: today })
-    .eq('id', mandateId);
+    .eq('id', parsedId.data);
 
   if (error) {
-    return { success: false, error: 'Não foi possível encerrar a vigência do mandato.' };
+    return { success: false, error: sanitizeDatabaseError(error) };
   }
 
   revalidatePath('/admin/mandatos');

@@ -18,11 +18,12 @@ import {
 } from 'lucide-react';
 
 interface ValidatePageProps {
-  params: { code: string };
+  params: Promise<{ code: string }>;
 }
 
 export default async function ValidateCertificatePage({ params }: ValidatePageProps) {
-  const result = await getCertificateByValidationCodeAction(params.code);
+  const { code } = await params;
+  const result = await getCertificateByValidationCodeAction(code);
 
   if (!result.success || !result.data) {
     return (
@@ -46,7 +47,7 @@ export default async function ValidateCertificatePage({ params }: ValidatePagePr
           </div>
 
           <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-500 font-mono text-center">
-            Código consultado: <span className="font-bold text-slate-800">{params.code.toUpperCase()}</span>
+            Código consultado: <span className="font-bold text-slate-800">{code.toUpperCase()}</span>
           </div>
 
           <div className="pt-2 flex flex-col sm:flex-row items-center justify-center gap-3">

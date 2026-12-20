@@ -3,10 +3,16 @@
 // Lógica de Segurança Zero Trust: Emissão sob Demanda e Validação de Certidões com Fé Pública
 import { z } from 'zod';
 import { randomBytes } from 'crypto';
-import { createClient } from '@/lib/supabase/server';
+import { revalidatePath } from 'next/cache';
+import { createAdminClient, createClient } from '@/lib/supabase/server';
 import { calculateSHA256 } from '@/lib/crypto';
 import { maskCPF, maskEmail, formatCPF, sanitizeDatabaseError } from '@/lib/utils';
-import { requireRole } from '@/lib/auth/rbac';
+import {
+  resolveEventDateRange,
+  resolveMandateAuthorities,
+  type SessionTimeSlice,
+} from '@/lib/domain-mappers';
+import { getCurrentProfile, requireRole } from '@/lib/auth/rbac';
 import type { ActionResponse } from '@/types/actions';
 import type { CertificateData } from '@/components/certificate/CertificateDocument';
 
@@ -14,9 +20,16 @@ const issueSchema = z.object({
   registrationId: z.string().uuid('ID de inscrição inválido.'),
 });
 
+const validationCodeSchema = z
+  .string()
+  .trim()
+  .min(6, 'Código de validação inválido.')
+  .max(40, 'Código de validação inválido.')
+  .transform((v) => v.toUpperCase());
+
 const revokeSchema = z.object({
   certificateId: z.string().uuid('ID de certificado inválido.'),
-  reason: z.string().min(5, 'A justificativa de revogação deve ter no mínimo 5 caracteres.'),
+  reason: z.string().trim().min(5, 'A justificativa de revogação deve ter no mínimo 5 caracteres.'),
 });
 
 interface CertificateEntity {
@@ -30,21 +43,41 @@ interface CertificateEntity {
 }
 
 interface ParticipantEntity {
+  profile_id?: string | null;
   participant_name: string;
   participant_cpf: string;
   participant_email: string;
 }
 
 interface EventEntity {
+  id: string;
   title: string;
   description?: string | null;
-  start_date?: string | null;
-  end_date?: string | null;
   workload_hours: number;
   location?: string | null;
   siga_id: string;
-  system_type?: string | null;
+  registry_system?: string | null;
+  external_registry_id?: string | null;
+  created_at: string;
+  event_sessions?: SessionTimeSlice[] | null;
 }
+
+const EVENT_CERT_SELECT = `
+  id,
+  title,
+  description,
+  workload_hours,
+  location,
+  status,
+  siga_id,
+  registry_system,
+  external_registry_id,
+  created_at,
+  event_sessions (
+    start_time,
+    end_time
+  )
+`;
 
 /**
  * Função pura de mapeamento institucional de certidões.
@@ -56,7 +89,14 @@ function buildCertificateData(
   event: EventEntity,
   options: { isPublicMasked?: boolean } = {}
 ): CertificateData {
-  const isMasked = options.isPublicMasked ?? false;
+  const isMasked = options.isPublicMasked ?? true;
+  const { startDate, endDate } = resolveEventDateRange(
+    event.event_sessions,
+    event.created_at || cert.issued_at
+  );
+  const externalCode = event.external_registry_id || event.siga_id;
+  const systemLabel = (event.registry_system || 'siga').toUpperCase();
+
   return {
     certificateId: cert.id,
     validationCode: cert.validation_code,
@@ -64,18 +104,20 @@ function buildCertificateData(
     issuedAt: cert.issued_at,
     participant: {
       fullName: participant.participant_name,
-      cpfFormatted: isMasked ? maskCPF(participant.participant_cpf) : formatCPF(participant.participant_cpf),
+      cpfFormatted: isMasked
+        ? maskCPF(participant.participant_cpf)
+        : formatCPF(participant.participant_cpf),
       email: isMasked ? maskEmail(participant.participant_email) : participant.participant_email,
     },
     event: {
       title: event.title,
       description: event.description,
-      startDate: event.start_date || cert.issued_at,
-      endDate: event.end_date || cert.issued_at,
+      startDate,
+      endDate,
       workloadHours: event.workload_hours,
       location: event.location || 'UEMG Unidade Carangola',
-      sigaId: event.siga_id,
-      systemType: event.system_type || 'SIGA',
+      sigaId: externalCode,
+      systemType: systemLabel,
     },
     mandateSnapshot: cert.mandate_snapshot,
     isRevoked: cert.is_revoked,
@@ -84,34 +126,10 @@ function buildCertificateData(
 }
 
 /**
- * Monta o snapshot temporal das autoridades vigentes com fallback seguro.
- */
-function resolveMandateSnapshot(activeMandates: any[]) {
-  const coordinator = activeMandates?.find((m: any) => m.role === 'coordenador_extensao');
-  const director = activeMandates?.find((m: any) => m.role === 'diretor_unidade');
-
-  return {
-    coordinator: {
-      name: coordinator?.authority_name || 'Prof. Coordenador de Extensão',
-      roleTitle: 'Coordenador de Extensão (NUPEX)',
-      masp: coordinator?.masp || '1.234.567-8',
-      officialAct: coordinator?.official_act || 'Portaria UEMG Carangola nº 01/2026',
-    },
-    director: {
-      name: director?.authority_name || 'Prof. Diretor da Unidade Carangola',
-      roleTitle: 'Diretor da Unidade Acadêmica',
-      masp: director?.masp || '8.765.432-1',
-      officialAct: director?.official_act || 'Resolução CONUN/UEMG nº 123/2025',
-    },
-  };
-}
-
-/**
- * Gera um código verificador único e legível para a certidão
- * Exemplo: CAR-2026-A1B2-C3D4
+ * Gera um código verificador único e legível para a certidão (Ex: CAR-2026-A1B2-C3D4)
  */
 function generateValidationCode(): string {
-  const year = new Date().getFullYear();
+  const year = new Date().getUTCFullYear();
   const hex1 = randomBytes(2).toString('hex').toUpperCase();
   const hex2 = randomBytes(2).toString('hex').toUpperCase();
   return `CAR-${year}-${hex1}-${hex2}`;
@@ -119,36 +137,48 @@ function generateValidationCode(): string {
 
 /**
  * Emite ou recupera a certidão de extensão sob demanda para o participante com presença confirmada.
- * Custo de Storage = R$ 0,00 (Salva apenas os metadados e snapshot; a renderização ocorre em memória).
+ * Custo de Storage = R$ 0,00 (Salva apenas metadados e snapshot; renderização ocorre em memória).
  */
 export async function issueCertificateAction(
   registrationId: string
 ): Promise<ActionResponse<CertificateData>> {
-  try {
-    const validated = issueSchema.parse({ registrationId });
-    const supabase = createClient();
+  const parsed = issueSchema.safeParse({ registrationId });
+  if (!parsed.success) {
+    return {
+      success: false,
+      error: parsed.error.issues[0]?.message || 'Parâmetro de inscrição inválido.',
+    };
+  }
 
-    // 1. Localiza a inscrição e os dados do participante
-    const { data: registration, error: regError } = await (supabase.from('registrations') as any)
-      .select('id, event_id, participant_name, participant_cpf, participant_email, attended, checked_in_at')
-      .eq('id', validated.registrationId)
+  try {
+    const [adminDb, viewerProfile] = await Promise.all([
+      Promise.resolve(createAdminClient()),
+      getCurrentProfile(),
+    ]);
+
+    // 1. Localiza a inscrição pelas colunas reais do schema PostgreSQL
+    const { data: registration, error: regError } = await (adminDb.from('registrations') as any)
+      .select(
+        'id, event_id, profile_id, participant_name, participant_cpf, participant_email, attended, checkin_at'
+      )
+      .eq('id', parsed.data.registrationId)
       .single();
 
     if (regError || !registration) {
       return { success: false, error: 'Registro de inscrição não encontrado.' };
     }
 
-    // 2. Regra de Conformidade: Presença é obrigatória para certificar
     if (!registration.attended) {
       return {
         success: false,
-        error: 'Presença não registrada nesta ação extensionista. O certificado só é emitido para participantes com check-in homologado.',
+        error:
+          'Presença não registrada nesta ação extensionista. O certificado só é emitido para participantes com check-in homologado.',
       };
     }
 
-    // 3. Localiza os dados da ação extensionista vinculada
-    const { data: event, error: eventError } = await (supabase.from('events') as any)
-      .select('id, title, description, start_date, end_date, workload_hours, location, status, siga_id, system_type')
+    // 2. Localiza os dados reais da ação extensionista e suas sessões
+    const { data: event, error: eventError } = await (adminDb.from('events') as any)
+      .select(EVENT_CERT_SELECT)
       .eq('id', registration.event_id)
       .single();
 
@@ -156,23 +186,30 @@ export async function issueCertificateAction(
       return { success: false, error: 'Ação extensionista não encontrada.' };
     }
 
-    // 4. Regra de Cordão Umbilical: Evento deve estar homologado e com ID SIGA
+    const externalCode = (event.external_registry_id || event.siga_id || '').trim();
     if (!['aprovado', 'encerrado'].includes(event.status)) {
       return {
         success: false,
-        error: `O evento ainda não foi homologado pelo comitê de extensão. Status atual: ${event.status}.`,
+        error: `O evento ainda não foi homologado pela Coordenação de Extensão. Status atual: ${event.status}.`,
       };
     }
 
-    if (!event.siga_id || event.siga_id.trim() === '') {
+    if (!externalCode) {
       return {
         success: false,
-        error: 'Violação de Fé Pública: A ação extensionista não possui código de registro institucional SIGA.',
+        error:
+          'Violação de Fé Pública: A ação extensionista não possui código de registro institucional homologado.',
       };
     }
 
-    // 5. Verifica se já existe certidão emitida para esta inscrição (Idempotência)
-    const { data: existingCert } = await (supabase.from('certificates') as any)
+    // Proteção LGPD: Somente o próprio titular autenticado ou a Coordenação vê o CPF completo; acessos públicos por link mascaram PII
+    const isAuthorizedUnmasked =
+      Boolean(viewerProfile) &&
+      (viewerProfile?.role === 'admin_extensao' ||
+        (registration.profile_id && viewerProfile?.id === registration.profile_id));
+
+    // 3. Verifica idempotência: retorna certidão já expedida se existir
+    const { data: existingCert } = await (adminDb.from('certificates') as any)
       .select('*')
       .eq('registration_id', registration.id)
       .maybeSingle();
@@ -180,35 +217,36 @@ export async function issueCertificateAction(
     if (existingCert) {
       return {
         success: true,
-        data: buildCertificateData(existingCert, registration, event),
+        data: buildCertificateData(existingCert, registration, event, {
+          isPublicMasked: !isAuthorizedUnmasked,
+        }),
       };
     }
 
-    // 6. Obtém o snapshot temporal das autoridades signatárias vigentes
-    const { data: activeMandates } = await (supabase.from('mandates') as any)
+    // 4. Obtém o snapshot temporal das autoridades signatárias vigentes (DRY)
+    const { data: activeMandates } = await (adminDb.from('mandates') as any)
       .select('role, authority_name, masp, official_act')
       .eq('is_active', true);
 
-    const mandateSnapshot = resolveMandateSnapshot(activeMandates);
+    const mandateSnapshot = resolveMandateAuthorities(activeMandates);
 
-    // 7. Gera código verificador e carimbo de integridade SHA-256
+    // 5. Gera código verificador e carimbo de integridade SHA-256
     const validationCode = generateValidationCode();
     const issuedAt = new Date().toISOString();
-
     const canonicalString = [
       `CODE:${validationCode}`,
       `REG:${registration.id}`,
       `EVENT:${event.id}`,
       `CPF:${registration.participant_cpf}`,
-      `SIGA:${event.siga_id}`,
+      `REGISTRY:${externalCode}`,
       `HOURS:${event.workload_hours}`,
       `ISSUED:${issuedAt}`,
     ].join('|');
 
     const sha256Hash = calculateSHA256(Buffer.from(canonicalString));
 
-    // 8. Grava a certidão no banco de dados
-    const { data: newCert, error: insertError } = await (supabase.from('certificates') as any)
+    // 6. Grava a certidão (a trigger trg_validate_certificate_compliance audita no PostgreSQL)
+    const { data: newCert, error: insertError } = await (adminDb.from('certificates') as any)
       .insert({
         registration_id: registration.id,
         event_id: event.id,
@@ -218,24 +256,24 @@ export async function issueCertificateAction(
         issued_at: issuedAt,
         is_revoked: false,
       })
-      .select()
+      .select('*')
       .single();
 
     if (insertError || !newCert) {
       return {
         success: false,
-        error: sanitizeDatabaseError(insertError) || 'Não foi possível expedir a certidão.',
+        error: sanitizeDatabaseError(insertError),
       };
     }
 
+    revalidatePath('/admin/paex');
     return {
       success: true,
-      data: buildCertificateData(newCert, registration, event),
+      data: buildCertificateData(newCert, registration, event, {
+        isPublicMasked: !isAuthorizedUnmasked,
+      }),
     };
   } catch (err: unknown) {
-    if (err instanceof z.ZodError) {
-      return { success: false, error: err.errors[0]?.message || 'Parâmetro inválido.' };
-    }
     return {
       success: false,
       error: sanitizeDatabaseError(err),
@@ -244,12 +282,11 @@ export async function issueCertificateAction(
 }
 
 /**
- * Consulta a certidão pelo ID de inscrição (para o aluno acessar diretamente)
+ * Consulta/emite a certidão pelo ID de inscrição
  */
 export async function getCertificateByRegistrationIdAction(
   registrationId: string
 ): Promise<ActionResponse<CertificateData>> {
-  // Chamada transparente de emissão sob demanda
   return issueCertificateAction(registrationId);
 }
 
@@ -260,48 +297,49 @@ export async function getCertificateByRegistrationIdAction(
 export async function getCertificateByValidationCodeAction(
   validationCode: string
 ): Promise<ActionResponse<CertificateData>> {
+  const parsedCode = validationCodeSchema.safeParse(validationCode);
+  if (!parsedCode.success) {
+    return {
+      success: false,
+      error: parsedCode.error.issues[0]?.message || 'Código de validação não informado.',
+    };
+  }
+
   try {
-    const cleanCode = validationCode.trim().toUpperCase();
-    if (!cleanCode) {
-      return { success: false, error: 'Código de validação não informado.' };
-    }
+    const adminDb = createAdminClient();
 
-    const supabase = createClient();
-
-    // 1. Busca a certidão pelo código
-    const { data: cert, error: certError } = await (supabase.from('certificates') as any)
-      .select('id, registration_id, event_id, validation_code, sha256_hash, mandate_snapshot, issued_at, is_revoked, revocation_reason')
-      .eq('validation_code', cleanCode)
+    const { data: cert, error: certError } = await (adminDb.from('certificates') as any)
+      .select(
+        'id, registration_id, event_id, validation_code, sha256_hash, mandate_snapshot, issued_at, is_revoked, revocation_reason'
+      )
+      .eq('validation_code', parsedCode.data)
       .maybeSingle();
 
     if (certError || !cert) {
       return {
         success: false,
-        error: 'Certidão não localizada. Verifique o código alfanumérico digitado ou escaneie o QR Code novamente.',
+        error:
+          'Certidão não localizada. Verifique o código alfanumérico digitado ou escaneie o QR Code novamente.',
       };
     }
 
-    // 2. Busca dados da inscrição e do evento
-    const { data: registration } = await (supabase.from('registrations') as any)
-      .select('participant_name, participant_cpf, participant_email')
-      .eq('id', cert.registration_id)
-      .single();
-
-    const { data: event } = await (supabase.from('events') as any)
-      .select('title, description, start_date, end_date, workload_hours, location, siga_id, system_type')
-      .eq('id', cert.event_id)
-      .single();
+    const [{ data: registration }, { data: event }] = await Promise.all([
+      (adminDb.from('registrations') as any)
+        .select('participant_name, participant_cpf, participant_email')
+        .eq('id', cert.registration_id)
+        .single(),
+      (adminDb.from('events') as any).select(EVENT_CERT_SELECT).eq('id', cert.event_id).single(),
+    ]);
 
     if (!registration || !event) {
       return { success: false, error: 'Dados da certidão corrompidos ou inconsistentes.' };
     }
 
-    // 3. Mascaramento LGPD Compulsório de PII para consulta pública via função pura compartilhada
     return {
       success: true,
       data: buildCertificateData(cert, registration, event, { isPublicMasked: true }),
     };
-  } catch (err: unknown) {
+  } catch {
     return {
       success: false,
       error: 'Não foi possível validar a certidão no momento. Tente novamente mais tarde.',
@@ -316,34 +354,45 @@ export async function revokeCertificateAction(
   formData: FormData
 ): Promise<ActionResponse<{ revoked: boolean }>> {
   try {
-    // 1. Verificação Zero Trust de RBAC
     await requireRole(['admin_extensao']);
+  } catch (err: any) {
+    return { success: false, error: err.message };
+  }
 
-    const rawFields = {
-      certificateId: formData.get('certificateId'),
-      reason: formData.get('reason'),
+  const validation = revokeSchema.safeParse({
+    certificateId: formData.get('certificateId'),
+    reason: formData.get('reason'),
+  });
+
+  if (!validation.success) {
+    return {
+      success: false,
+      error: validation.error.issues[0]?.message || 'Justificativa inválida.',
     };
+  }
 
-    const validation = revokeSchema.safeParse(rawFields);
-    if (!validation.success) {
-      return {
-        success: false,
-        error: validation.error.errors[0]?.message || 'Justificativa inválida.',
-      };
-    }
-
-    const supabase = createClient();
-    const { error } = await (supabase.from('certificates') as any)
+  try {
+    const supabase = await createClient();
+    const { data: updated, error } = await (supabase.from('certificates') as any)
       .update({
         is_revoked: true,
         revocation_reason: validation.data.reason,
       })
-      .eq('id', validation.data.certificateId);
+      .eq('id', validation.data.certificateId)
+      .select('validation_code, registration_id')
+      .maybeSingle();
 
     if (error) {
       return { success: false, error: sanitizeDatabaseError(error) };
     }
 
+    if (updated?.validation_code) {
+      revalidatePath(`/validar/${updated.validation_code}`);
+    }
+    if (updated?.registration_id) {
+      revalidatePath(`/certificados/${updated.registration_id}`);
+    }
+    revalidatePath('/admin/paex');
     return { success: true, data: { revoked: true } };
   } catch (err: unknown) {
     return {

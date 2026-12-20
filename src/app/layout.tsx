@@ -9,6 +9,9 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
+  metadataBase: new URL(
+    process.env.NEXT_PUBLIC_SITE_URL || "https://extensao.carangola.uemg.br"
+  ),
   title: "Portal de Extensão | UEMG Unidade Carangola",
   description:
     "Portal oficial de ações extensionistas, credenciamento mobile e emissão de certificados sob demanda com chancela eletrônica da Universidade do Estado de Minas Gerais - Unidade Carangola.",
@@ -36,6 +39,13 @@ export default function RootLayout({
   return (
     <html lang="pt-BR">
       <body className="flex flex-col min-h-screen">
+        {/* Link de Salto por Teclado — Conformidade WCAG 2.1 AA / eMAG */}
+        <a
+          href="#conteudo-principal"
+          className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:px-4 focus:py-2.5 focus:rounded-lg focus:bg-uemg-gold focus:text-slate-950 focus:font-extrabold focus:text-xs focus:shadow-lg focus:outline-none focus:ring-2 focus:ring-uemg-blue-900"
+        >
+          Pular para o conteúdo principal
+        </a>
         <ServiceWorkerRegister />
         {/* Barra Governamental / Institucional Superior */}
         <div className="bg-uemg-blue-900 text-white text-xs py-1.5 px-4 no-print border-b border-uemg-blue-800">
@@ -98,20 +108,26 @@ export default function RootLayout({
 
             <nav className="flex items-center gap-3 sm:gap-5" aria-label="Navegação principal">
               <Link
-                href="/#eventos"
-                className="text-sm font-medium text-slate-700 hover:text-uemg-blue-700 transition-colors"
+                href="/eventos"
+                className="text-sm font-medium text-slate-700 hover:text-uemg-blue-700 transition-colors rounded px-1 focus-visible:ring-2 focus-visible:ring-uemg-blue-600"
               >
-                Ações & Eventos
+                Vitrine & Eventos
+              </Link>
+              <Link
+                href="/seminario"
+                className="hidden sm:inline-block text-sm font-medium text-slate-700 hover:text-uemg-blue-700 transition-colors rounded px-1 focus-visible:ring-2 focus-visible:ring-uemg-blue-600"
+              >
+                Seminário PWA
               </Link>
               <Link
                 href="/validar"
-                className="text-sm font-medium text-slate-700 hover:text-uemg-blue-700 transition-colors"
+                className="text-sm font-medium text-slate-700 hover:text-uemg-blue-700 transition-colors rounded px-1 focus-visible:ring-2 focus-visible:ring-uemg-blue-600"
               >
                 Validar Certificado
               </Link>
               <Link
                 href="/monitor/checkin"
-                className="hidden md:inline-block text-sm font-medium text-slate-700 hover:text-uemg-blue-700 transition-colors"
+                className="hidden lg:inline-block text-sm font-medium text-slate-700 hover:text-uemg-blue-700 transition-colors rounded px-1 focus-visible:ring-2 focus-visible:ring-uemg-blue-600"
               >
                 Check-in PWA
               </Link>
@@ -126,7 +142,7 @@ export default function RootLayout({
         </header>
 
         {/* Conteúdo Principal */}
-        <main className="flex-1">
+        <main id="conteudo-principal" tabIndex={-1} className="flex-1 focus:outline-none">
           {children}
         </main>
 
@@ -161,6 +177,16 @@ export default function RootLayout({
                 </h3>
                 <ul className="text-xs text-slate-400 space-y-1.5">
                   <li>
+                    <Link href="/eventos" className="hover:text-white transition-colors underline">
+                      Vitrine de Divulgação Científica & Extensão
+                    </Link>
+                  </li>
+                  <li>
+                    <Link href="/seminario" className="hover:text-white transition-colors underline">
+                      Seminário de Pesquisa e Extensão (PWA Offline)
+                    </Link>
+                  </li>
+                  <li>
                     <Link href="/validar" className="hover:text-white transition-colors underline">
                       Conferência de Autenticidade por Código
                     </Link>
@@ -176,7 +202,9 @@ export default function RootLayout({
                     </a>
                   </li>
                   <li>
-                    <span className="text-slate-500">Operação em Nuvem Custo Zero (Free Tier)</span>
+                    <span className="text-slate-400">
+                      Apoio Institucional à Divulgação Científica: <strong>PAEx/UEMG</strong> • Custo Zero
+                    </span>
                   </li>
                 </ul>
               </div>

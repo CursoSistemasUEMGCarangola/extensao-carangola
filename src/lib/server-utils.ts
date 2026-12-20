@@ -4,8 +4,8 @@ import { calculateSHA256 } from '@/lib/crypto';
 /**
  * Obtém com segurança o endereço IP do cliente solicitante a partir dos headers de requisição.
  */
-export function getClientIp(): string {
-  const headerStore = headers();
+export async function getClientIp(): Promise<string> {
+  const headerStore = await headers();
   const forwarded = headerStore.get('x-forwarded-for');
   if (forwarded) {
     const firstIp = forwarded.split(',')[0].trim();

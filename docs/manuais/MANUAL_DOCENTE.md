@@ -53,7 +53,12 @@ No painel principal do docente, você encontra:
    - **Modalidade:** Presencial, Remoto ou Híbrido.
    - **Carga Horária Total:** Horas certificadas para os participantes.
    - **Local de Realização:** Auditório, sala ou ambiente virtual.
-   - **Ementa / Descrição:** Resumo dos objetivos e público-alvo.
+   - **Ementa / Descrição Técnica:** Resumo dos objetivos e público-alvo.
+   - **Bloco 1B — Divulgação Científica & Articulação Intersetorial (PAEx 12/2026):**
+     - Selecione os **Eixos Institucionais Articulados** (`Extensão`, `Pesquisa`, `NAE / Inclusão`, `NIT / Inovação`, `AICI / Internacionalização`, `Periódicos`);
+     - Preencha o **Resumo de Divulgação Científica em Linguagem Acessível**, que será publicado na vitrine pública `/eventos` para diálogo direto com a comunidade externa;
+     - Informe opcionalmente um **Link HTTPS Multiplataforma** (anais, periódico, postagem institucional) e marque a citação obrigatória **`PAEx/UEMG`** (Item 11.1 do Edital) quando aplicável.
+4. Você também pode publicar peças avulsas de divulgação científica e acompanhar métricas agregadas acessando o botão **"Divulgação & Métricas PAEx"** (`/admin/paex`) no seu painel docente.
 
 ---
 

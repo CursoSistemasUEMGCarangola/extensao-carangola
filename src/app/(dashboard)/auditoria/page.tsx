@@ -1,7 +1,8 @@
 import { createClient } from '@/lib/supabase/server';
 import { requirePageAuth } from '@/lib/auth/rbac';
+import Link from 'next/link';
 import { AuditReviewPanel } from './AuditReviewPanel';
-import { ShieldCheck } from 'lucide-react';
+import { Megaphone, ShieldCheck } from 'lucide-react';
 import type { Event } from '@/types/database.types';
 
 export const dynamic = 'force-dynamic';
@@ -9,7 +10,7 @@ export const dynamic = 'force-dynamic';
 export default async function AuditoriaGatePage() {
   const profile = await requirePageAuth(['admin_extensao']);
 
-  const supabase = createClient();
+  const supabase = await createClient();
   const [{ data: submitted }, { data: homologated }] = await Promise.all([
     (supabase.from('events') as any)
       .select('*')
@@ -41,9 +42,18 @@ export default async function AuditoriaGatePage() {
           </p>
         </div>
 
-        <div className="text-right text-xs text-slate-500 bg-slate-100 p-2.5 rounded-lg border border-slate-200">
-          <p className="font-semibold text-slate-800">{profile.full_name}</p>
-          <p>Coordenação de Extensão • MASP: <span className="font-mono">{profile.masp || 'Não informado'}</span></p>
+        <div className="flex flex-col sm:items-end gap-2">
+          <Link
+            href="/admin/paex"
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-uemg-blue-700 hover:bg-uemg-blue-800 text-white font-bold text-xs shadow-sm transition-colors focus-visible:ring-2 focus-visible:ring-uemg-blue-600"
+          >
+            <Megaphone className="w-3.5 h-3.5" aria-hidden="true" />
+            Central Divulgação & Métricas PAEx 12/2026
+          </Link>
+          <div className="text-right text-xs text-slate-500 bg-slate-100 p-2.5 rounded-lg border border-slate-200">
+            <p className="font-semibold text-slate-800">{profile.full_name}</p>
+            <p>Coordenação de Extensão • MASP: <span className="font-mono">{profile.masp || 'Não informado'}</span></p>
+          </div>
         </div>
       </div>
 

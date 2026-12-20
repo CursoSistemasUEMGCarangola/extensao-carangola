@@ -16,7 +16,7 @@ export interface UserProfile {
  * Retorna null se não autenticado ou perfil não encontrado.
  */
 export async function getCurrentProfile(): Promise<UserProfile | null> {
-  const supabase = createClient();
+  const supabase = await createClient();
   const { data: { user }, error: authError } = await supabase.auth.getUser();
 
   if (authError || !user) {

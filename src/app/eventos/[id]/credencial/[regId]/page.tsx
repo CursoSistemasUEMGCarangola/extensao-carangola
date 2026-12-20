@@ -4,47 +4,37 @@ import Link from 'next/link';
 import { QRCodeSVG } from 'qrcode.react';
 import { createClient } from '@/lib/supabase/server';
 import { getRegistrationCredentialAction } from '@/app/actions/registrations';
-import { formatDisplayDate } from '@/lib/utils';
 import {
   ShieldCheck,
-  Calendar,
-  Clock,
-  MapPin,
   ArrowLeft,
   CheckCircle2,
-  Printer,
-  Download,
   Award,
 } from 'lucide-react';
 import { PrintButton } from './PrintButton';
 
 interface CredentialPageProps {
-  params: { id: string; regId: string };
+  params: Promise<{ id: string; regId: string }>;
 }
 
 export default async function CredentialPage({ params }: CredentialPageProps) {
-  const supabase = createClient();
+  const { id, regId } = await params;
+  const supabase = await createClient();
 
-  // 1. Busca os dados do evento e da inscrição
+  // 1. Busca os dados públicos do evento
   const { data: event } = await (supabase.from('events') as any)
     .select('id, title, location, workload_hours, status')
-    .eq('id', params.id)
+    .eq('id', id)
     .single();
 
   if (!event) notFound();
 
-  const { data: registration } = await (supabase.from('registrations') as any)
-    .select('id, attended')
-    .eq('id', params.regId)
-    .single();
-
-  // 2. Busca a credencial assinada com Ed25519
-  const res = await getRegistrationCredentialAction(params.regId);
+  // 2. Busca a credencial assinada com Ed25519 validando vínculo anti-IDOR com id
+  const res = await getRegistrationCredentialAction(regId, id);
   if (!res.success || !res.data) notFound();
 
-  const { signedCredential } = res.data;
+  const { signedCredential, attended } = res.data;
   const qrString = JSON.stringify(signedCredential);
-  const isEligibleForCertificate = registration?.attended && ['aprovado', 'encerrado'].includes(event.status);
+  const isEligibleForCertificate = attended && ['aprovado', 'encerrado'].includes(event.status);
 
   return (
     <div className="min-h-screen bg-slate-100 py-10 px-4 sm:px-6 flex flex-col items-center justify-center">
@@ -67,7 +57,7 @@ export default async function CredentialPage({ params }: CredentialPageProps) {
             </div>
 
             <Link
-              href={`/certificados/${params.regId}`}
+              href={`/certificados/${regId}`}
               className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-uemg-gold hover:bg-amber-400 text-uemg-blue-950 font-bold text-xs shadow-sm transition-all flex-shrink-0"
             >
               Emitir

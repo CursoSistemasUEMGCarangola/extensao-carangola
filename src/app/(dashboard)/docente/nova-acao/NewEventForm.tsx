@@ -3,8 +3,8 @@
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { createEventAction } from '@/app/actions/events';
-import { ACADEMIC_SYSTEM_LABELS } from '@/lib/constants';
-import type { AcademicSystemType } from '@/types/database.types';
+import { ACADEMIC_SYSTEM_LABELS, POLICY_AXIS_LABELS, PAEX_MANDATORY_CITATION } from '@/lib/constants';
+import type { AcademicSystemType, PolicyAxisType } from '@/types/database.types';
 import { StatusAlert } from '@/components/ui/StatusAlert';
 import { LoadingButton } from '@/components/ui/LoadingButton';
 import {
@@ -16,6 +16,7 @@ import {
   Trash2,
   CheckCircle2,
   Building,
+  Megaphone,
 } from 'lucide-react';
 
 interface SessionItem {
@@ -31,7 +32,18 @@ export function NewEventForm() {
   const [isPending, startTransition] = useTransition();
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [termAccepted, setTermAccepted] = useState(false);
+  const [selectedAxes, setSelectedAxes] = useState<PolicyAxisType[]>(['extensao']);
+  const [paexAck, setPaexAck] = useState(false);
   const [status, setStatus] = useState<{ type: 'error' | 'success'; message: string } | null>(null);
+
+  const togglePolicyAxis = (axis: PolicyAxisType) => {
+    setSelectedAxes((prev) => {
+      if (prev.includes(axis)) {
+        return prev.length > 1 ? prev.filter((item) => item !== axis) : prev;
+      }
+      return [...prev, axis];
+    });
+  };
 
   // Sessões dinâmicas
   const [sessions, setSessions] = useState<SessionItem[]>([
@@ -117,6 +129,9 @@ export function NewEventForm() {
     }
 
     const formData = new FormData(e.currentTarget);
+    formData.delete('policy_axes');
+    selectedAxes.forEach((axis) => formData.append('policy_axes', axis));
+    formData.set('paex_ack', paexAck ? 'true' : 'false');
     formData.set('legal_responsibility_accepted', 'true');
     formData.set('sessions_json', JSON.stringify(sessions));
 
@@ -250,7 +265,7 @@ export function NewEventForm() {
 
           <div className="sm:col-span-2">
             <label htmlFor="description" className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">
-              Ementa / Descrição dos Objetivos
+              Ementa / Descrição Técnica dos Objetivos
             </label>
             <textarea
               id="description"
@@ -259,6 +274,97 @@ export function NewEventForm() {
               placeholder="Descreva brevemente o público-alvo, programação geral e resultados esperados..."
               className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm text-slate-900 focus:ring-2 focus:ring-uemg-blue-600 outline-none"
             />
+          </div>
+        </div>
+      </div>
+
+      {/* Bloco 1.B: Divulgação Científica, Articulação Intersetorial & Apoio PAEx/UEMG */}
+      <div className="bg-white rounded-xl border border-slate-200 shadow-soft p-6 sm:p-8 space-y-6">
+        <div className="border-b border-slate-200 pb-3 flex items-center gap-2">
+          <Megaphone className="w-5 h-5 text-uemg-blue-700" aria-hidden="true" />
+          <h2 className="text-base font-bold text-slate-900">
+            1B. Divulgação Científica, Articulação Intersetorial & Fomento ({PAEX_MANDATORY_CITATION})
+          </h2>
+        </div>
+
+        <div className="space-y-5">
+          <fieldset>
+            <legend className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-2">
+              Eixos Institucionais Articulados (Selecione ao menos um)
+            </legend>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              {(Object.keys(POLICY_AXIS_LABELS) as PolicyAxisType[]).map((axis) => {
+                const checked = selectedAxes.includes(axis);
+                return (
+                  <label
+                    key={axis}
+                    className={`flex items-start gap-2.5 p-3 rounded-lg border text-xs cursor-pointer transition-colors focus-within:ring-2 focus-within:ring-uemg-blue-600 ${
+                      checked
+                        ? 'bg-uemg-blue-50/70 border-uemg-blue-600 text-slate-900 font-semibold'
+                        : 'bg-slate-50/50 border-slate-200 text-slate-700 hover:border-slate-300'
+                    }`}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={checked}
+                      onChange={() => togglePolicyAxis(axis)}
+                      className="mt-0.5 w-4 h-4 rounded text-uemg-blue-700 focus:ring-uemg-blue-600 border-slate-300"
+                    />
+                    <span>{POLICY_AXIS_LABELS[axis].label}</span>
+                  </label>
+                );
+              })}
+            </div>
+          </fieldset>
+
+          <div>
+            <label htmlFor="public_summary" className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">
+              Resumo de Divulgação Científica em Linguagem Acessível (Vitrine Pública)
+            </label>
+            <textarea
+              id="public_summary"
+              name="public_summary"
+              rows={3}
+              maxLength={1200}
+              placeholder="Escreva em linguagem clara e acessível para estudantes e comunidade externa qual o impacto prático desta ação no território..."
+              className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm text-slate-900 focus:ring-2 focus:ring-uemg-blue-600 outline-none"
+            />
+            <p className="text-xs text-slate-500 mt-1">
+              Exibido na vitrine editorial pública para popularização da ciência e diálogo com a sociedade.
+            </p>
+          </div>
+
+          <div>
+            <label htmlFor="dissemination_url" className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">
+              Link Multiplataforma de Divulgação / Material / Periódico (HTTPS Opcional)
+            </label>
+            <input
+              id="dissemination_url"
+              name="dissemination_url"
+              type="url"
+              placeholder="https://..."
+              className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm text-slate-900 focus:ring-2 focus:ring-uemg-blue-600 outline-none"
+            />
+          </div>
+
+          <div className="p-4 rounded-xl bg-uemg-blue-50/60 border border-uemg-blue-200 space-y-2">
+            <label className="flex items-start gap-3 cursor-pointer select-none">
+              <input
+                type="checkbox"
+                checked={paexAck}
+                onChange={(e) => setPaexAck(e.target.checked)}
+                className="mt-0.5 w-4 h-4 rounded text-uemg-blue-700 focus:ring-uemg-blue-600 border-slate-300"
+              />
+              <span className="text-xs text-slate-800 leading-relaxed">
+                <strong className="text-uemg-blue-950 block">
+                  Exibir citação institucional de apoio: {PAEX_MANDATORY_CITATION} (Item 11.1 do Edital)
+                </strong>
+                Marque caso esta ação ou socialização de resultados conte com apoio do Programa Institucional de Apoio à Extensão.{' '}
+                <em>
+                  Nota de Governança: a certificação formal de bolsistas e coordenadores PAEx permanece competência exclusiva da PROEX central; o portal emite certidões apenas aos participantes/ouvintes credenciados.
+                </em>
+              </span>
+            </label>
           </div>
         </div>
       </div>

@@ -19,7 +19,8 @@ Este manual orienta a Coordenação de Extensão (NUPEX / Carangola) no exercíc
 - [8. Soberania de Dados: Backups, Cold Ledger e Validador Offline (/admin/dados)](#8-soberania-de-dados-backups-cold-ledger-e-validador-offline-admindados)
 - [9. Protocolo Físico do Cofre de Contingência & Passagem de Bastão](#9-protocolo-físico-do-cofre-de-contingência--passagem-de-bastão)
 - [10. Provisionamento Inicial & Segurança de Acesso](#10-provisionamento-inicial--segurança-de-acesso)
-- [11. Dúvidas Frequentes e Suporte](#11-dúvidas-frequentes-e-suporte)
+- [11. Central de Divulgação Científica, Métricas & Governança PAEx 12/2026 (/admin/paex)](#11-central-de-divulgação-científica-métricas--governança-paex-122026-adminpaex)
+- [12. Dúvidas Frequentes e Suporte](#12-dúvidas-frequentes-e-suporte)
 
 ---
 
@@ -145,7 +146,17 @@ A UEMG Unidade Carangola mantém o protocolo físico de transição de gestão d
 
 ---
 
-## 11. Dúvidas Frequentes e Suporte
+## 11. Central de Divulgação Científica, Métricas & Governança PAEx 12/2026 (/admin/paex)
+
+Para atender integralmente ao **Edital PAEx nº 12/2026** (Processo SEI `2350.01.0019774/2026-86`), a Coordenação dispõe da central **`/admin/paex`**:
+1. **Indicadores Consolidados sem PII (LGPD):** Acompanhe em tempo real o total de ações homologadas por eixo intersetorial (`Extensão`, `Pesquisa`, `NAE`, `NIT`, `AICI`, `Periódicos`), carga horária ofertada, público credenciado e certidões emitidas.
+2. **Supervisão do Plano de 20h/semana do Bolsista:** Checklist integrado das 4 frentes semanais (6h curadoria de 2 a 4 peças/mês + 6h acessibilidade/operação + 4h apoio ao Seminário PWA `/seminario` + 4h métricas e frequência mensal SEI até o dia 15).
+3. **Modo Anônimo (`Item 7.5.1`):** Botão dedicado que oculta nomes e MASPs na interface para geração de capturas ou relatórios anônimos voltados a comissões avaliadoras.
+4. **Exportação PROEX (Custo Zero):** Exporte a planilha agregada `.CSV` (zero PII) ou imprima o relatório consolidado via CSS Print para instruir o Relatório Final (`editais.proex@uemg.br`).
+
+---
+
+## 12. Dúvidas Frequentes e Suporte
 
 * **P: Um aluno solicitou correção de nome no certificado após a emissão. O que fazer?**  
   *R:* Por força da regra de imutabilidade jurídica, o certificado anterior deve ser formalmente revogado com justificativa expressa registrada em log e uma nova certidão emitida.

@@ -1,16 +1,16 @@
 import React from 'react';
 import Link from 'next/link';
-import { notFound } from 'next/navigation';
 import { getCertificateByRegistrationIdAction } from '@/app/actions/certificates';
 import { CertificateDocument } from '@/components/certificate/CertificateDocument';
-import { AlertCircle, ArrowLeft, ShieldAlert, Clock } from 'lucide-react';
+import { ArrowLeft, Clock } from 'lucide-react';
 
 interface CertificatePageProps {
-  params: { regId: string };
+  params: Promise<{ regId: string }>;
 }
 
 export default async function ParticipantCertificatePage({ params }: CertificatePageProps) {
-  const result = await getCertificateByRegistrationIdAction(params.regId);
+  const { regId } = await params;
+  const result = await getCertificateByRegistrationIdAction(regId);
 
   if (!result.success || !result.data) {
     return (

@@ -1,12 +1,11 @@
 import { NextResponse, type NextRequest } from 'next/server';
-import { createClient } from '@/lib/supabase/server';
+import { createAdminClient } from '@/lib/supabase/server';
 import { getCurrentProfile } from '@/lib/auth/rbac';
 import { calculateSHA256 } from '@/lib/crypto';
 import { timingSafeEqual } from 'crypto';
 
 export async function GET(request: NextRequest) {
   try {
-    const supabase = createClient();
     const authHeaderSecret = request.headers.get('x-backup-secret');
     const expectedSecret = process.env.SYSTEM_BACKUP_SECRET;
 
@@ -37,17 +36,27 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    // 2. Extração Serializada de Todas as Tabelas
-    const [profilesRes, mandatesRes, eventsRes, sessionsRes, registrationsRes, certsRes, auditLogsRes] =
-      await Promise.all([
-        supabase.from('profiles').select('*'),
-        supabase.from('mandates').select('*'),
-        supabase.from('events').select('*'),
-        supabase.from('event_sessions').select('*'),
-        supabase.from('registrations').select('*'),
-        supabase.from('certificates').select('*'),
-        supabase.from('event_audit_logs').select('*'),
-      ]);
+    // 2. Extração Serializada Soberana de Todas as Tabelas (Service Role pós-autorização para funcionar inclusive via cron sem sessão)
+    const adminDb = createAdminClient();
+    const [
+      profilesRes,
+      mandatesRes,
+      eventsRes,
+      sessionsRes,
+      registrationsRes,
+      certsRes,
+      auditLogsRes,
+      disseminationRes,
+    ] = await Promise.all([
+      adminDb.from('profiles').select('*'),
+      adminDb.from('mandates').select('*'),
+      adminDb.from('events').select('*'),
+      adminDb.from('event_sessions').select('*'),
+      adminDb.from('registrations').select('*'),
+      adminDb.from('certificates').select('*'),
+      adminDb.from('event_audit_logs').select('*'),
+      adminDb.from('dissemination_posts').select('*'),
+    ]);
 
     const backupData = {
       profiles: profilesRes.data || [],
@@ -57,6 +66,7 @@ export async function GET(request: NextRequest) {
       registrations: registrationsRes.data || [],
       certificates: certsRes.data || [],
       event_audit_logs: auditLogsRes.data || [],
+      dissemination_posts: disseminationRes.data || [],
     };
 
     const totalRecords = Object.values(backupData).reduce((acc, curr) => acc + curr.length, 0);
@@ -69,7 +79,7 @@ export async function GET(request: NextRequest) {
     const payload = {
       system: 'Portal de Extensão Universitária — UEMG Unidade Carangola',
       unit: 'Núcleo de Pesquisa e Extensão (NUPEX)',
-      schema_version: '2.0.0',
+      schema_version: '2.1.0',
       exported_at: nowIso,
       checksum_sha256: checksum,
       table_counts: {
@@ -80,13 +90,14 @@ export async function GET(request: NextRequest) {
         registrations: backupData.registrations.length,
         certificates: backupData.certificates.length,
         event_audit_logs: backupData.event_audit_logs.length,
+        dissemination_posts: backupData.dissemination_posts.length,
         total: totalRecords,
       },
       data: backupData,
     };
 
     // 4. Grava na Tabela de Custódia e Histórico de Backups
-    await (supabase.from('system_backups') as any).insert({
+    await (adminDb.from('system_backups') as any).insert({
       created_by: authorId,
       checksum_sha256: checksum,
       total_records: totalRecords,

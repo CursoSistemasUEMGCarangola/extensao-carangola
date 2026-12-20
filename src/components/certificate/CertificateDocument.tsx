@@ -2,7 +2,7 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { ArrowLeft, Printer, ShieldCheck, Download, Award, Building2 } from 'lucide-react';
+import { ArrowLeft, Printer, ShieldCheck, Award, Building2 } from 'lucide-react';
 import {
   ElectronicSignatureStamp,
   type MandateAuthority,

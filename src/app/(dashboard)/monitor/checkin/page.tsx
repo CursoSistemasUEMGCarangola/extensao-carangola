@@ -12,7 +12,7 @@ export default async function MonitorCheckinPage() {
   // Lógica de Segurança: Apenas monitores, docentes e coordenação podem operar o credenciamento
   await requirePageAuth(['admin_extensao', 'monitor', 'docente']);
 
-  const supabase = createClient();
+  const supabase = await createClient();
   const { data: events } = await supabase
     .from('events')
     .select('id, title, workload_hours')

@@ -8,22 +8,41 @@ import { sanitizeDatabaseError } from '@/lib/utils';
 import { getClientIp, validateAndHashPdf } from '@/lib/server-utils';
 import { z } from 'zod';
 import { revalidatePath } from 'next/cache';
-import type { AcademicSystemType, ModalityType } from '@/types/database.types';
+import type { AcademicSystemType, ModalityType, PolicyAxisType } from '@/types/database.types';
+
+const PolicyAxisEnum = z.enum([
+  'extensao',
+  'pesquisa',
+  'nae_inclusao',
+  'nit_inovacao',
+  'aici_internacionalizacao',
+  'periodicos',
+]);
 
 const CreateEventSchema = z.object({
   title: z.string().min(5, 'O título da ação deve conter ao menos 5 caracteres.').trim(),
   registry_system: z.enum(['siga', 'suap', 'sigaa', 'outro'], {
-    errorMap: () => ({ message: 'Selecione um sistema institucional de registro válido.' }),
+    message: 'Selecione um sistema institucional de registro válido.',
   }),
   external_registry_id: z.string().min(1, 'Código ou número de registro institucional é obrigatório.').trim(),
   modality: z.enum(['presencial', 'remoto', 'hibrido'], {
-    errorMap: () => ({ message: 'Modalidade inválida.' }),
+    message: 'Modalidade inválida.',
   }),
   location: z.string().min(2, 'Informe o local ou link da ação.').trim(),
   workload_hours: z.coerce.number().min(1, 'A carga horária deve ser de no mínimo 1 hora.'),
   description: z.string().optional(),
+  public_summary: z.string().max(1200, 'O resumo de divulgação científica deve ter no máximo 1200 caracteres.').optional(),
+  dissemination_url: z
+    .string()
+    .trim()
+    .refine((val) => val === '' || /^https:\/\/.+/i.test(val), {
+      message: 'O link de divulgação multiplataforma deve iniciar obrigatoriamente com https://',
+    })
+    .optional(),
+  policy_axes: z.array(PolicyAxisEnum).min(1, 'Selecione ao menos um eixo institucional.').max(6),
+  paex_ack: z.boolean().default(false),
   legal_responsibility_accepted: z.literal(true, {
-    errorMap: () => ({ message: 'É obrigatório declarar a aceitação do Termo de Responsabilidade (Art. 299).' }),
+    message: 'É obrigatório declarar a aceitação do Termo de Responsabilidade (Art. 299).',
   }),
 });
 
@@ -64,6 +83,7 @@ export async function createEventAction(formData: FormData): Promise<ActionRespo
   }
 
   // 2. Validação Esquematizada dos Campos de Texto
+  const rawAxes = formData.getAll('policy_axes').map((v) => String(v));
   const rawFields = {
     title: formData.get('title'),
     registry_system: formData.get('registry_system'),
@@ -71,7 +91,11 @@ export async function createEventAction(formData: FormData): Promise<ActionRespo
     modality: formData.get('modality'),
     location: formData.get('location'),
     workload_hours: formData.get('workload_hours'),
-    description: formData.get('description'),
+    description: formData.get('description') ? String(formData.get('description')) : undefined,
+    public_summary: formData.get('public_summary') ? String(formData.get('public_summary')).trim() : undefined,
+    dissemination_url: formData.get('dissemination_url') ? String(formData.get('dissemination_url')).trim() : '',
+    policy_axes: rawAxes.length > 0 ? rawAxes : ['extensao'],
+    paex_ack: formData.get('paex_ack') === 'true',
     legal_responsibility_accepted: formData.get('legal_responsibility_accepted') === 'true',
   };
 
@@ -79,7 +103,7 @@ export async function createEventAction(formData: FormData): Promise<ActionRespo
   if (!validation.success) {
     return {
       success: false,
-      error: validation.error.errors[0]?.message || 'Dados inválidos.',
+      error: validation.error.issues[0]?.message || 'Dados inválidos.',
     };
   }
 
@@ -91,10 +115,10 @@ export async function createEventAction(formData: FormData): Promise<ActionRespo
   }
 
   // 4. Captura de IP e Metadados Legais
-  const clientIp = getClientIp();
+  const clientIp = await getClientIp();
   const nowIso = new Date().toISOString();
 
-  const supabase = createClient();
+  const supabase = await createClient();
   const filePath = `${profile.id}/${Date.now()}_espelho_${validation.data.registry_system}.pdf`;
 
   // 5. Upload Seguro no Storage Privado
@@ -121,6 +145,10 @@ export async function createEventAction(formData: FormData): Promise<ActionRespo
       location: validation.data.location,
       workload_hours: validation.data.workload_hours,
       description: validation.data.description || null,
+      public_summary: validation.data.public_summary || null,
+      dissemination_url: validation.data.dissemination_url || null,
+      policy_axes: validation.data.policy_axes as PolicyAxisType[],
+      paex_ack: validation.data.paex_ack,
       status: 'submetido', // Regra Inviolável: Nasce submetido aguardando auditoria
       coordinator_id: profile.id,
       external_mirror_pdf_url: filePath,
@@ -144,7 +172,7 @@ export async function createEventAction(formData: FormData): Promise<ActionRespo
   if (sessionsRaw && typeof sessionsRaw === 'string') {
     try {
       const parsedSessions = JSON.parse(sessionsRaw);
-      const parsedResult = z.array(SessionItemSchema).safeParse(parsedSessions);
+      const parsedResult = z.array(SessionItemSchema).max(50).safeParse(parsedSessions);
       if (parsedResult.success && parsedResult.data.length > 0) {
         const sessionInserts = parsedResult.data.map((s) => ({
           event_id: eventData.id,
@@ -160,8 +188,11 @@ export async function createEventAction(formData: FormData): Promise<ActionRespo
     }
   }
 
+  revalidatePath('/');
+  revalidatePath('/eventos');
   revalidatePath('/docente');
   revalidatePath('/auditoria');
+  revalidatePath('/admin/paex');
   return { success: true, data: { id: eventData.id } };
 }
 
@@ -185,7 +216,7 @@ export async function auditEventAction(formData: FormData): Promise<ActionRespon
 
   const validation = AuditEventSchema.safeParse(rawFields);
   if (!validation.success) {
-    return { success: false, error: validation.error.errors[0]?.message || 'Dados inválidos.' };
+    return { success: false, error: validation.error.issues[0]?.message || 'Dados inválidos.' };
   }
 
   const { eventId, decision, justification } = validation.data;
@@ -193,7 +224,7 @@ export async function auditEventAction(formData: FormData): Promise<ActionRespon
     return { success: false, error: 'A justificativa técnica de recusa é obrigatória (mínimo 5 caracteres).' };
   }
 
-  const supabase = createClient();
+  const supabase = await createClient();
 
   // Consulta do status atual do evento
   const { data: currentEvent, error: fetchError } = await (supabase.from('events') as any)
@@ -206,7 +237,7 @@ export async function auditEventAction(formData: FormData): Promise<ActionRespon
   }
 
   const newStatus = decision === 'aprovar' ? 'aprovado' : 'rejeitado';
-  const clientIp = getClientIp();
+  const clientIp = await getClientIp();
 
   // 1. Atualização do status do evento
   const { error: updateError } = await (supabase.from('events') as any)
@@ -228,8 +259,11 @@ export async function auditEventAction(formData: FormData): Promise<ActionRespon
     ip_address: clientIp,
   });
 
+  revalidatePath('/');
+  revalidatePath('/eventos');
   revalidatePath('/docente');
   revalidatePath('/auditoria');
+  revalidatePath('/admin/paex');
   return { success: true };
 }
 
@@ -249,7 +283,7 @@ export async function getSignedMirrorUrlAction(filePath: string): Promise<Action
     return { success: false, error: 'Identificador de documento inválido.' };
   }
 
-  const supabase = createClient();
+  const supabase = await createClient();
   const { data, error } = await supabase.storage
     .from('event-mirrors')
     .createSignedUrl(pathValidation.data.filePath, 60);

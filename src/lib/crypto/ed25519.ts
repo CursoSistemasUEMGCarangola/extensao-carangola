@@ -1,27 +1,22 @@
-// Lógica de Segurança: Assinatura assimétrica de credenciais com Ed25519 (Zero Trust / Offline-First)
+// Lógica de Segurança (Client-Safe): Verificação matemática offline Ed25519
+// REGRA ZERO TRUST: Este módulo NUNCA deve conter chaves privadas, pois é importado no bundle do PWA.
 import nacl from 'tweetnacl';
 
-// Chave mestra institucional de desenvolvimento / fallback (64 bytes hex = 32 seed + 32 pub)
-// Em produção, deve ser provida via variável de ambiente privada ED25519_SECRET_KEY_HEX
-const DEFAULT_SECRET_KEY_HEX =
-  '7d59b20b2d69cf327c52086e4f3a0972c21966ec01004a0815eb079c6d4baee1' +
-  '9e62f551c91c3d9a0d8c06eb7bf7f8d672957b77e2ff4099cf96b4dc4fb36f56';
-
-// Chave pública correspondente (32 bytes hex) - distribuída com segurança para o PWA
+// Chave pública institucional (32 bytes hex) — distribuída com segurança para validação offline no PWA
 export const INSTITUTIONAL_ED25519_PUBLIC_KEY_HEX =
   process.env.NEXT_PUBLIC_ED25519_PUBLIC_KEY_HEX ||
   '9e62f551c91c3d9a0d8c06eb7bf7f8d672957b77e2ff4099cf96b4dc4fb36f56';
 
-function hexToUint8Array(hex: string): Uint8Array {
+export function hexToUint8Array(hex: string): Uint8Array {
   const cleanHex = hex.trim();
   const bytes = new Uint8Array(cleanHex.length / 2);
   for (let i = 0; i < bytes.length; i++) {
-    bytes[i] = parseInt(cleanHex.substr(i * 2, 2), 16);
+    bytes[i] = parseInt(cleanHex.slice(i * 2, i * 2 + 2), 16);
   }
   return bytes;
 }
 
-function uint8ArrayToHex(bytes: Uint8Array): string {
+export function uint8ArrayToHex(bytes: Uint8Array): string {
   return Array.from(bytes)
     .map((b) => b.toString(16).padStart(2, '0'))
     .join('');
@@ -40,14 +35,7 @@ export interface SignedCredential {
   signature: string; // Hex representation of 64-byte Ed25519 signature
 }
 
-/**
- * Assina os dados da credencial virtual no servidor com a chave privada institucional
- */
-export function signCredential(payload: CredentialPayload): SignedCredential {
-  const secretKeyHex = process.env.ED25519_SECRET_KEY_HEX || DEFAULT_SECRET_KEY_HEX;
-  const secretKey = hexToUint8Array(secretKeyHex);
-  
-  // Canônica: JSON ordenado e determinístico
+export function canonicalizeCredentialPayload(payload: CredentialPayload): Uint8Array {
   const canonicalMessage = JSON.stringify({
     reg_id: payload.reg_id,
     event_id: payload.event_id,
@@ -55,15 +43,7 @@ export function signCredential(payload: CredentialPayload): SignedCredential {
     cpf_masked: payload.cpf_masked,
     ts: payload.ts,
   });
-
-  const messageBytes = new TextEncoder().encode(canonicalMessage);
-  const signatureBytes = nacl.sign.detached(messageBytes, secretKey);
-  const signatureHex = uint8ArrayToHex(signatureBytes);
-
-  return {
-    payload,
-    signature: signatureHex,
-  };
+  return new TextEncoder().encode(canonicalMessage);
 }
 
 /**
@@ -79,26 +59,17 @@ export function verifyCredential(
       return { valid: false, reason: 'Formato de credencial incompleto.' };
     }
 
-    const canonicalMessage = JSON.stringify({
-      reg_id: payload.reg_id,
-      event_id: payload.event_id,
-      name: payload.name,
-      cpf_masked: payload.cpf_masked,
-      ts: payload.ts,
-    });
-
-    const messageBytes = new TextEncoder().encode(canonicalMessage);
+    const messageBytes = canonicalizeCredentialPayload(payload);
     const signatureBytes = hexToUint8Array(signature);
     const publicKeyBytes = hexToUint8Array(publicKeyHex);
 
     const isValid = nacl.sign.detached.verify(messageBytes, signatureBytes, publicKeyBytes);
-
     if (!isValid) {
       return { valid: false, reason: 'Assinatura digital inválida ou falsificada.' };
     }
 
     return { valid: true, payload };
-  } catch (err: any) {
-    return { valid: false, reason: err?.message || 'Falha na verificação criptográfica.' };
+  } catch {
+    return { valid: false, reason: 'Falha na verificação criptográfica.' };
   }
 }

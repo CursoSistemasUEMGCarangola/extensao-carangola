@@ -5,11 +5,15 @@ import { useRouter } from 'next/navigation';
 import { auditEventAction, getSignedMirrorUrlAction } from '@/app/actions/events';
 import { getSeiPackageDataAction, type SeiPackageData } from '@/app/actions/sei';
 import { SeiProtocolPackageModal } from '@/components/sei/SeiProtocolPackageModal';
-import { ACADEMIC_SYSTEM_LABELS } from '@/lib/constants';
+import {
+  ACADEMIC_SYSTEM_LABELS,
+  PAEX_MANDATORY_CITATION,
+  POLICY_AXIS_LABELS,
+} from '@/lib/constants';
 import { formatDisplayDate } from '@/lib/utils';
 import { StatusAlert } from '@/components/ui/StatusAlert';
 import { LoadingButton } from '@/components/ui/LoadingButton';
-import type { Event } from '@/types/database.types';
+import type { Event, PolicyAxisType } from '@/types/database.types';
 import {
   ShieldCheck,
   FileText,
@@ -309,6 +313,24 @@ export function AuditReviewPanel({ events, homologatedEvents = [] }: AuditReview
                 <p><strong>Carga Horária:</strong> {selectedEvent.workload_hours} horas</p>
                 <p><strong>Modalidade:</strong> {selectedEvent.modality}</p>
                 <p><strong>Local:</strong> {selectedEvent.location}</p>
+                <p>
+                  <strong>Eixos PAEx 12/2026:</strong>{' '}
+                  {(selectedEvent.policy_axes && selectedEvent.policy_axes.length > 0
+                    ? selectedEvent.policy_axes
+                    : (['extensao'] as PolicyAxisType[])
+                  )
+                    .map((ax) => POLICY_AXIS_LABELS[ax]?.shortLabel || ax)
+                    .join(', ')}
+                </p>
+                <p>
+                  <strong>Citação {PAEX_MANDATORY_CITATION}:</strong>{' '}
+                  {selectedEvent.paex_ack ? 'Sim (Item 11.1 ativo)' : 'Não solicitada'}
+                </p>
+                {selectedEvent.public_summary && (
+                  <p className="pt-1 text-slate-600">
+                    <strong>Resumo Acessível:</strong> {selectedEvent.public_summary}
+                  </p>
+                )}
               </div>
 
               <div className="space-y-2">

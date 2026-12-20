@@ -1,7 +1,7 @@
 import { createClient } from '@/lib/supabase/server';
 import { requirePageAuth } from '@/lib/auth/rbac';
 import Link from 'next/link';
-import { PlusCircle, BookOpen, Clock, MapPin, Building, ShieldCheck, AlertCircle } from 'lucide-react';
+import { PlusCircle, BookOpen, Clock, MapPin, ShieldCheck, AlertCircle, Megaphone } from 'lucide-react';
 import { EVENT_STATUS_LABELS, ACADEMIC_SYSTEM_LABELS } from '@/lib/constants';
 import { formatDisplayDate } from '@/lib/utils';
 import type { Event } from '@/types/database.types';
@@ -11,7 +11,7 @@ export const dynamic = 'force-dynamic';
 export default async function DocenteDashboardPage() {
   const profile = await requirePageAuth(['docente', 'admin_extensao']);
 
-  const supabase = createClient();
+  const supabase = await createClient();
   const { data } = await (supabase.from('events') as any)
     .select('*')
     .eq('coordinator_id', profile.id)
@@ -36,13 +36,22 @@ export default async function DocenteDashboardPage() {
           </p>
         </div>
 
-        <Link
-          href="/docente/nova-acao"
-          className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg bg-uemg-blue-700 hover:bg-uemg-blue-800 text-white font-semibold text-sm shadow-sm transition-colors"
-        >
-          <PlusCircle className="w-4 h-4" />
-          Submeter Nova Ação
-        </Link>
+        <div className="flex flex-wrap items-center gap-3">
+          <Link
+            href="/admin/paex"
+            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-white hover:bg-slate-50 text-uemg-blue-800 border border-uemg-blue-300 font-semibold text-sm shadow-sm transition-colors focus-visible:ring-2 focus-visible:ring-uemg-blue-600"
+          >
+            <Megaphone className="w-4 h-4" aria-hidden="true" />
+            Divulgação & Métricas PAEx
+          </Link>
+          <Link
+            href="/docente/nova-acao"
+            className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg bg-uemg-blue-700 hover:bg-uemg-blue-800 text-white font-semibold text-sm shadow-sm transition-colors focus-visible:ring-2 focus-visible:ring-uemg-blue-600"
+          >
+            <PlusCircle className="w-4 h-4" aria-hidden="true" />
+            Submeter Nova Ação
+          </Link>
+        </div>
       </div>
 
       {/* Lista de Ações */}
