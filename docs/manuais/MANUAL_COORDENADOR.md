@@ -18,7 +18,7 @@ Este manual orienta a Coordenação de Extensão (NUPEX / Carangola) no exercíc
 - [7. Pacote de Protocolo SEI-MG (Air-Gapped)](#7-pacote-de-protocolo-sei-mg-air-gapped)
 - [8. Soberania de Dados: Backups, Cold Ledger e Validador Offline (/admin/dados)](#8-soberania-de-dados-backups-cold-ledger-e-validador-offline-admindados)
 - [9. Protocolo Físico do Cofre de Contingência & Passagem de Bastão](#9-protocolo-físico-do-cofre-de-contingência--passagem-de-bastão)
-- [10. Provisionamento Inicial & Segurança de Acesso](#10-provisionamento-inicial--segurança-de-acesso)
+- [10. Provisionamento Inicial & Gestão de Usuários (/admin/usuarios)](#10-provisionamento-inicial--gestão-de-usuários-adminusuarios)
 - [11. Central de Divulgação Científica, Métricas & Governança PAEx 12/2026 (/admin/paex)](#11-central-de-divulgação-científica-métricas--governança-paex-122026-adminpaex)
 - [12. Dúvidas Frequentes e Suporte](#12-dúvidas-frequentes-e-suporte)
 
@@ -39,7 +39,7 @@ O Coordenador de Extensão atua como a **autoridade certificadora e homologadora
 
 1. Acesse o portal em `https://extensao.carangola.uemg.br` e clique no botão **"Acesso Restrito"** no canto superior direito.
 2. Insira seu e-mail institucional `@uemg.br` e sua credencial cadastrada.
-3. O sistema valida seu perfil administrativo (`admin_extensao`) e direciona automaticamente para o **Painel da Coordenação**.
+3. O sistema valida seu perfil (`admin_extensao`, `docente` ou `monitor`) e direciona automaticamente para a tela inicial correspondente, exibindo a **barra de navegação unificada da área restrita** (Auditoria & SEI, Ações & Eventos, Cadastrar Evento, Usuários & Perfis, Mandatos, Central PAEx, Dados & Backup, Check-in Auditório e Sair).
 
 > ⚠️ **Atenção:** O cadastro com perfil de Coordenador é controlado diretamente pela administração do banco; não é permitido o auto-cadastro com privilégios administrativos.
 
@@ -68,7 +68,7 @@ O Gate de Auditoria é o ponto de controle transacional da Universidade:
 A tela `/admin/mandatos` foi desenvolvida para assegurar a perenidade jurídica e a transição transparente entre gestões:
 
 1. Acesse **Mandatos Institucionais** (`/admin/mandatos`) no menu administrativo.
-2. **Autoridades em Exercício:** O painel exibe os titulares ativos para Coordenador de Extensão e Diretor da Unidade Carangola com seus respectivos MASP e Atos de Designação.
+2. **Autoridades em Exercício e Edição Cadastral:** O painel exibe os titulares ativos para Coordenador de Extensão e Diretor da Unidade Carangola com seus respectivos MASP e Atos de Designação. Para corrigir ou atualizar dados do titular em exercício (nome, titulação, MASP, portaria ou data de início) sem encerrar o mandato, clique em **"Editar Dados"** no card correspondente e salve as alterações (aplicáveis às futuras certidões e futuros pacotes SEI, preservando os snapshots históricos já emitidos).
 3. **Registrar Posse de Novo Titular:**
    - Preencha o cargo (`Coordenador de Extensão` ou `Diretor da Unidade`).
    - Insira o nome completo com titulação acadêmica (ex: "Prof. Dr. Fulano de Tal").
@@ -137,12 +137,16 @@ A UEMG Unidade Carangola mantém o protocolo físico de transição de gestão d
 
 ---
 
-## 10. Provisionamento Inicial & Segurança de Acesso
+## 10. Provisionamento Inicial & Gestão de Usuários (/admin/usuarios)
 
-* **Promoção Inicial do Coordenador:**  
+* **Promoção Inicial do Primeiro Coordenador:**  
   O primeiro perfil de Coordenador deve ser promovido via script SQL idempotente executando `supabase/promote_admin.sql` no SQL Editor do Supabase, informando o e-mail institucional `extensao.carangola@uemg.br`.
+* **Cadastro Direto de Docentes, Organizadores e Monitores (`/admin/usuarios`):**  
+  Após autenticado como `admin_extensao`, utilize a aba **Usuários & Perfis** no menu da área restrita para:
+  1. Cadastrar novos docentes/organizadores de eventos, discentes monitores de auditório (`monitor`) ou outros coordenadores informando Nome Completo, E-mail, CPF, MASP (opcional) e senha inicial;
+  2. Filtrar usuários cadastrados e alterar o papel institucional (`docente`, `monitor`, `participante`, `admin_extensao`) diretamente pela interface web, com proteção que impede o auto-rebaixamento do próprio administrador logado.
 * **Proteção Antecipada de Rotas:**  
-  Todas as rotas sob `/admin/*` e `/dashboard/*` possuem guarda ativa no Edge Middleware. Tentativas de acesso não autenticadas são redirecionadas compulsoriamente para `/login?denied=true`.
+  Todas as rotas sob `/admin/*`, `/auditoria`, `/docente/*`, `/monitor/*` e `/dashboard/*` possuem guarda ativa no Edge Proxy (`src/proxy.ts`). Tentativas de acesso não autenticadas são redirecionadas compulsoriamente para `/login?denied=true`.
 
 ---
 

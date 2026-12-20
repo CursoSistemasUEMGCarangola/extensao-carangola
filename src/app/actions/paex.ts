@@ -111,3 +111,110 @@ export async function createDisseminationPostAction(
   revalidatePath('/admin/paex');
   return { success: true, data: { id: data.id } };
 }
+
+/**
+ * Alterna visibilidade (publicada / oculta) de uma peça de divulgação científica.
+ */
+export async function toggleDisseminationPostVisibilityAction(
+  postId: string,
+  nextPublished: boolean
+): Promise<ActionResponse> {
+  try {
+    await requireRole(['admin_extensao', 'docente']);
+  } catch (err: any) {
+    return { success: false, error: err.message };
+  }
+
+  const parsedId = z.string().uuid('ID da peça inválido.').safeParse(postId);
+  if (!parsedId.success) {
+    return { success: false, error: 'Identificador de peça inválido.' };
+  }
+
+  const supabase = await createClient();
+  const { error } = await (supabase.from('dissemination_posts') as any)
+    .update({ is_published: nextPublished, updated_at: new Date().toISOString() })
+    .eq('id', parsedId.data);
+
+  if (error) {
+    return { success: false, error: sanitizeDatabaseError(error) };
+  }
+
+  revalidatePath('/');
+  revalidatePath('/eventos');
+  revalidatePath('/admin/paex');
+  return { success: true };
+}
+
+/**
+ * Remove uma peça de divulgação científica (exclusivo para Coordenação de Extensão).
+ */
+export async function deleteDisseminationPostAction(postId: string): Promise<ActionResponse> {
+  try {
+    await requireRole(['admin_extensao']);
+  } catch (err: any) {
+    return { success: false, error: err.message };
+  }
+
+  const parsedId = z.string().uuid('ID da peça inválido.').safeParse(postId);
+  if (!parsedId.success) {
+    return { success: false, error: 'Identificador de peça inválido.' };
+  }
+
+  const supabase = await createClient();
+  const { error } = await (supabase.from('dissemination_posts') as any)
+    .delete()
+    .eq('id', parsedId.data);
+
+  if (error) {
+    return { success: false, error: sanitizeDatabaseError(error) };
+  }
+
+  revalidatePath('/');
+  revalidatePath('/eventos');
+  revalidatePath('/admin/paex');
+  return { success: true };
+}
+
+/**
+ * Persiste o checklist semanal (20h/semana) do plano de trabalho PAEx nº 12/2026.
+ */
+export async function saveWeeklyChecklistAction(
+  weekKey: string,
+  completedTasks: string[]
+): Promise<ActionResponse> {
+  let profile;
+  try {
+    profile = await requireRole(['admin_extensao', 'docente']);
+  } catch (err: any) {
+    return { success: false, error: err.message };
+  }
+
+  const parsed = z
+    .object({
+      weekKey: z.string().regex(/^\d{4}-W\d{2}$/, 'Semana ISO inválida.'),
+      completedTasks: z.array(z.string().max(40)).max(20),
+    })
+    .safeParse({ weekKey, completedTasks });
+
+  if (!parsed.success) {
+    return { success: false, error: 'Dados do checklist inválidos.' };
+  }
+
+  const supabase = await createClient();
+  const { error } = await (supabase.from('paex_weekly_checklists') as any).upsert(
+    {
+      week_key: parsed.data.weekKey,
+      operator_id: profile.id,
+      completed_tasks: parsed.data.completedTasks,
+      updated_at: new Date().toISOString(),
+    },
+    { onConflict: 'week_key,operator_id' }
+  );
+
+  if (error) {
+    return { success: false, error: sanitizeDatabaseError(error) };
+  }
+
+  revalidatePath('/admin/paex');
+  return { success: true };
+}

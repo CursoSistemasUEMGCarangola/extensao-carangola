@@ -75,6 +75,21 @@ export default async function AdminPaexCompliancePage() {
     axesBreakdown,
   };
 
+  const weekNow = new Date();
+  const utcDay = weekNow.getUTCDay() || 7;
+  const thursday = new Date(Date.UTC(weekNow.getUTCFullYear(), weekNow.getUTCMonth(), weekNow.getUTCDate() + 4 - utcDay));
+  const yearStart = new Date(Date.UTC(thursday.getUTCFullYear(), 0, 1));
+  const weekNo = Math.ceil(((thursday.getTime() - yearStart.getTime()) / 86400000 + 1) / 7);
+  const currentWeekKey = `${thursday.getUTCFullYear()}-W${String(weekNo).padStart(2, '0')}`;
+
+  const { data: checklistRow } = await (supabase.from('paex_weekly_checklists') as any)
+    .select('completed_tasks')
+    .eq('week_key', currentWeekKey)
+    .eq('operator_id', profile.id)
+    .maybeSingle();
+
+  const initialCompletedTasks: string[] = checklistRow?.completed_tasks || [];
+
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
       <div className="border-b border-slate-200 pb-5">
@@ -101,6 +116,9 @@ export default async function AdminPaexCompliancePage() {
           external_registry_id: e.external_registry_id,
         }))}
         recentPosts={posts}
+        isAdminExtensao={profile.role === 'admin_extensao'}
+        initialWeekKey={currentWeekKey}
+        initialCompletedTasks={initialCompletedTasks}
       />
     </div>
   );

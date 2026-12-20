@@ -289,7 +289,7 @@ export function AuditReviewPanel({ events, homologatedEvents = [] }: AuditReview
       {/* Modal Lateral de Auditoria de Proposta */}
       {selectedEvent && (
         <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-4xl w-full max-h-[90vh] overflow-y-auto p-6 sm:p-8 space-y-6">
+          <div className="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-6xl w-full max-h-[92vh] overflow-y-auto p-6 sm:p-8 space-y-6">
             <div className="flex items-start justify-between border-b border-slate-200 pb-4">
               <div>
                 <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-uemg-blue-700 uppercase tracking-wider mb-1">
@@ -352,16 +352,25 @@ export function AuditReviewPanel({ events, homologatedEvents = [] }: AuditReview
                     <span>Carregando documento seguro...</span>
                   </div>
                 ) : signedPdfUrl ? (
-                  <a
-                    href={signedPdfUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="inline-flex items-center gap-2 mt-2 px-3 py-1.5 rounded bg-uemg-blue-50 text-uemg-blue-700 hover:bg-uemg-blue-100 font-semibold transition-colors"
-                  >
-                    <FileText className="w-4 h-4" aria-hidden="true" />
-                    Abrir Espelho em PDF em Nova Aba
-                    <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
-                  </a>
+                  <div className="space-y-2 pt-2">
+                    <a
+                      href={signedPdfUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center gap-2 px-3 py-1.5 rounded bg-uemg-blue-50 text-uemg-blue-700 hover:bg-uemg-blue-100 font-semibold transition-colors"
+                    >
+                      <FileText className="w-4 h-4" aria-hidden="true" />
+                      Abrir Espelho em PDF em Nova Aba
+                      <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
+                    </a>
+                    <div className="rounded-lg border border-slate-300 overflow-hidden bg-white h-80">
+                      <iframe
+                        src={signedPdfUrl}
+                        title={`Espelho PDF de ${selectedEvent.title}`}
+                        className="w-full h-full"
+                      />
+                    </div>
+                  </div>
                 ) : (
                   <p className="text-red-600 pt-1">Espelho em PDF indisponível no storage.</p>
                 )}

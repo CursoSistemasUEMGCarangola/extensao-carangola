@@ -1,7 +1,8 @@
 import { createClient } from '@/lib/supabase/server';
 import { requirePageAuth } from '@/lib/auth/rbac';
-import { ShieldCheck, Calendar, AlertTriangle } from 'lucide-react';
+import { ShieldCheck, AlertTriangle } from 'lucide-react';
 import { MandateForm } from './MandateForm';
+import { ActiveMandateCard } from './ActiveMandateCard';
 import type { Mandate } from '@/types/database.types';
 import { formatDisplayDate } from '@/lib/utils';
 import { MANDATE_ROLE_LABELS } from '@/lib/constants';
@@ -28,6 +29,9 @@ export default async function MandatosAdminPage() {
   );
   const activeDirector = mandates.find(
     (m) => m.role === 'diretor_unidade' && m.is_active
+  );
+  const activeViceDirector = mandates.find(
+    (m) => m.role === 'vice_diretor_unidade' && m.is_active
   );
   const pastMandates = mandates.filter((m) => !m.is_active);
 
@@ -68,68 +72,22 @@ export default async function MandatosAdminPage() {
       </div>
 
       {/* Quadro de Autoridades Ativas no Exercício do Cargo */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        {/* Coordenador de Extensão */}
-        <div className="bg-white rounded-xl border border-slate-200 shadow-soft p-6 space-y-4">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold uppercase tracking-wider text-uemg-blue-700 bg-uemg-blue-50 px-2.5 py-1 rounded">
-              {MANDATE_ROLE_LABELS.coordenador_extensao}
-            </span>
-            <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-600">
-              <span className="w-2 h-2 rounded-full bg-emerald-500" />
-              Titular Ativo
-            </span>
-          </div>
-
-          {activeCoordinator ? (
-            <div className="space-y-2">
-              <h3 className="text-lg font-bold text-slate-900">{activeCoordinator.authority_name}</h3>
-              <p className="text-xs text-slate-600">
-                <strong>MASP:</strong> {activeCoordinator.masp}
-              </p>
-              <p className="text-xs text-slate-600">
-                <strong>Ato de Designação:</strong> {activeCoordinator.official_act}
-              </p>
-              <p className="text-xs text-slate-500 flex items-center gap-1.5 pt-1">
-                <Calendar className="w-3.5 h-3.5" />
-                Em exercício desde: {formatDisplayDate(activeCoordinator.start_date)}
-              </p>
-            </div>
-          ) : (
-            <p className="text-sm text-slate-500 italic">Nenhum coordenador de extensão cadastrado como ativo.</p>
-          )}
-        </div>
-
-        {/* Diretor da Unidade */}
-        <div className="bg-white rounded-xl border border-slate-200 shadow-soft p-6 space-y-4">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold uppercase tracking-wider text-uemg-blue-700 bg-uemg-blue-50 px-2.5 py-1 rounded">
-              {MANDATE_ROLE_LABELS.diretor_unidade}
-            </span>
-            <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-600">
-              <span className="w-2 h-2 rounded-full bg-emerald-500" />
-              Titular Ativo
-            </span>
-          </div>
-
-          {activeDirector ? (
-            <div className="space-y-2">
-              <h3 className="text-lg font-bold text-slate-900">{activeDirector.authority_name}</h3>
-              <p className="text-xs text-slate-600">
-                <strong>MASP:</strong> {activeDirector.masp}
-              </p>
-              <p className="text-xs text-slate-600">
-                <strong>Ato de Designação:</strong> {activeDirector.official_act}
-              </p>
-              <p className="text-xs text-slate-500 flex items-center gap-1.5 pt-1">
-                <Calendar className="w-3.5 h-3.5" />
-                Em exercício desde: {formatDisplayDate(activeDirector.start_date)}
-              </p>
-            </div>
-          ) : (
-            <p className="text-sm text-slate-500 italic">Nenhum diretor da unidade cadastrado como ativo.</p>
-          )}
-        </div>
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <ActiveMandateCard
+          role="coordenador_extensao"
+          mandate={activeCoordinator}
+          emptyMessage="Nenhum coordenador de extensão cadastrado como ativo."
+        />
+        <ActiveMandateCard
+          role="diretor_unidade"
+          mandate={activeDirector}
+          emptyMessage="Nenhum diretor da unidade cadastrado como ativo."
+        />
+        <ActiveMandateCard
+          role="vice_diretor_unidade"
+          mandate={activeViceDirector}
+          emptyMessage="Nenhum vice-diretor da unidade cadastrado como ativo."
+        />
       </div>
 
       {/* Formulário Interativo de Posse */}

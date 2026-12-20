@@ -20,6 +20,21 @@ export default async function DocenteDashboardPage() {
 
   const events = (data as Event[]) || [];
 
+  const eventIds = events.map((e) => e.id);
+  const latestAuditByEvent: Record<string, string> = {};
+  if (eventIds.length > 0) {
+    const { data: logsData } = await (supabase.from('event_audit_logs') as any)
+      .select('event_id, justification, new_status, created_at')
+      .in('event_id', eventIds)
+      .order('created_at', { ascending: false });
+
+    for (const log of (logsData as any[]) || []) {
+      if (!latestAuditByEvent[log.event_id] && log.justification) {
+        latestAuditByEvent[log.event_id] = log.justification;
+      }
+    }
+  }
+
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
       {/* Cabeçalho */}
@@ -119,13 +134,24 @@ export default async function DocenteDashboardPage() {
                   </div>
                 )}
 
-                {evt.status === 'rejeitado' && (
-                  <div className="p-3 rounded-lg bg-red-50 border border-red-200 text-xs text-red-700 flex items-start gap-2">
-                    <AlertCircle className="w-4 h-4 flex-shrink-0 text-red-600 mt-0.5" />
-                    <div>
-                      <p className="font-bold">Pendência apontada pela Coordenação:</p>
-                      <p>Verifique as observações no parecer e ajuste as informações do espelho oficial.</p>
+                {(evt.status === 'rejeitado' || evt.status === 'rascunho') && (
+                  <div className="p-3.5 rounded-lg bg-red-50 border border-red-200 text-xs text-red-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div className="flex items-start gap-2">
+                      <AlertCircle className="w-4 h-4 flex-shrink-0 text-red-600 mt-0.5" />
+                      <div>
+                        <p className="font-bold">Pendência apontada pela Coordenação:</p>
+                        <p className="mt-0.5">
+                          {latestAuditByEvent[evt.id] ||
+                            'Verifique as observações do parecer e ajuste as informações do espelho oficial.'}
+                        </p>
+                      </div>
                     </div>
+                    <Link
+                      href={`/docente/editar/${evt.id}`}
+                      className="inline-flex items-center justify-center px-3.5 py-2 rounded-lg bg-red-700 hover:bg-red-800 text-white font-semibold whitespace-nowrap transition-colors"
+                    >
+                      Retificar e Ressubmeter
+                    </Link>
                   </div>
                 )}
               </div>

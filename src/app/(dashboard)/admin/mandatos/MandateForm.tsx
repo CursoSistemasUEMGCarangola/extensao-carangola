@@ -10,6 +10,7 @@ import { LoadingButton } from '@/components/ui/LoadingButton';
 export function MandateForm() {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
+  const [triggerTransitionBackup, setTriggerTransitionBackup] = useState(true);
   const [status, setStatus] = useState<{ type: 'error' | 'success'; message: string } | null>(null);
 
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
@@ -24,7 +25,20 @@ export function MandateForm() {
       if (!result.success) {
         setStatus({ type: 'error', message: result.error || 'Falha ao registrar mandato.' });
       } else {
-        setStatus({ type: 'success', message: 'Posse registrada e mandato ativado com sucesso!' });
+        if (triggerTransitionBackup) {
+          const link = document.createElement('a');
+          link.href = '/api/system/backup?type=mandate_transition';
+          link.download = '';
+          document.body.appendChild(link);
+          link.click();
+          document.body.removeChild(link);
+        }
+        setStatus({
+          type: 'success',
+          message: triggerTransitionBackup
+            ? 'Posse registrada, mandato ativado e Backup de Transição de Mandato iniciado com sucesso!'
+            : 'Posse registrada e mandato ativado com sucesso!',
+        });
         form.reset();
         router.refresh();
       }
@@ -59,8 +73,9 @@ export function MandateForm() {
             required
             className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm text-slate-900 focus:ring-2 focus:ring-uemg-blue-600 outline-none bg-white"
           >
-            <option value="coordenador_extensao">Coordenador de Extensão (NUPEX)</option>
-            <option value="diretor_unidade">Diretor da Unidade Carangola</option>
+            <option value="coordenador_extensao">Coordenador(a) de Extensão (NUPEX)</option>
+            <option value="diretor_unidade">Diretor(a) da Unidade Carangola</option>
+            <option value="vice_diretor_unidade">Vice-Diretor(a) da Unidade Carangola</option>
           </select>
         </div>
 
@@ -119,15 +134,29 @@ export function MandateForm() {
           />
         </div>
 
-        <div className="sm:col-span-2 pt-2">
-          <LoadingButton
-            type="submit"
-            isLoading={isPending}
-            loadingText="Registrando Posse..."
-            icon={<UserCheck className="w-4 h-4" />}
-          >
-            Confirmar Posse e Ativar Mandato
-          </LoadingButton>
+        <div className="sm:col-span-2 pt-2 space-y-3">
+          <label className="inline-flex items-center gap-2.5 text-xs font-medium text-slate-700 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={triggerTransitionBackup}
+              onChange={(e) => setTriggerTransitionBackup(e.target.checked)}
+              className="w-4 h-4 rounded text-uemg-blue-700 focus:ring-uemg-blue-600"
+            />
+            <span>
+              Gerar e baixar automaticamente o <strong>Backup de Transição de Mandato (JSON + SHA-256)</strong> ao confirmar a posse (US 6.2.1)
+            </span>
+          </label>
+
+          <div>
+            <LoadingButton
+              type="submit"
+              isLoading={isPending}
+              loadingText="Registrando Posse..."
+              icon={<UserCheck className="w-4 h-4" />}
+            >
+              Confirmar Posse e Ativar Mandato
+            </LoadingButton>
+          </div>
         </div>
       </form>
     </div>

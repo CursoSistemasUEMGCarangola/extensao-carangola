@@ -236,7 +236,7 @@ export async function auditEventAction(formData: FormData): Promise<ActionRespon
     return { success: false, error: 'Ação extensionista não encontrada.' };
   }
 
-  const newStatus = decision === 'aprovar' ? 'aprovado' : 'rejeitado';
+  const newStatus = decision === 'aprovar' ? 'aprovado' : 'rascunho';
   const clientIp = await getClientIp();
 
   // 1. Atualização do status do evento
@@ -372,5 +372,140 @@ export async function concludeEventAction(eventId: string): Promise<ActionRespon
   revalidatePath('/docente');
   revalidatePath('/auditoria');
   revalidatePath('/admin/paex');
+  return { success: true };
+}
+
+/**
+ * Retifica e ressubmete uma ação devolvida ('rascunho' ou 'rejeitado') pelo docente autor.
+ */
+export async function updateAndResubmitEventAction(
+  eventId: string,
+  formData: FormData
+): Promise<ActionResponse> {
+  let profile;
+  try {
+    profile = await requireRole(['docente', 'admin_extensao']);
+  } catch (err: any) {
+    return { success: false, error: err.message };
+  }
+
+  const idCheck = z.string().uuid('ID de ação inválido.').safeParse(eventId);
+  if (!idCheck.success) {
+    return { success: false, error: 'Identificador de ação inválido.' };
+  }
+
+  const rawAxes = formData.getAll('policy_axes').map((v) => String(v));
+  const rawFields = {
+    title: formData.get('title'),
+    registry_system: formData.get('registry_system'),
+    external_registry_id: formData.get('external_registry_id'),
+    modality: formData.get('modality'),
+    location: formData.get('location'),
+    workload_hours: formData.get('workload_hours'),
+    description: formData.get('description') ? String(formData.get('description')) : undefined,
+    public_summary: formData.get('public_summary') ? String(formData.get('public_summary')).trim() : undefined,
+    dissemination_url: formData.get('dissemination_url') ? String(formData.get('dissemination_url')).trim() : '',
+    policy_axes: rawAxes.length > 0 ? rawAxes : ['extensao'],
+    paex_ack: formData.get('paex_ack') === 'true',
+    legal_responsibility_accepted: formData.get('legal_responsibility_accepted') === 'true',
+  };
+
+  const validation = CreateEventSchema.safeParse(rawFields);
+  if (!validation.success) {
+    return {
+      success: false,
+      error: validation.error.issues[0]?.message || 'Dados inválidos.',
+    };
+  }
+
+  const supabase = await createClient();
+  const { data: existing, error: fetchError } = await (supabase.from('events') as any)
+    .select('id, status, coordinator_id, external_mirror_pdf_url, external_mirror_sha256')
+    .eq('id', idCheck.data)
+    .single();
+
+  if (fetchError || !existing) {
+    return { success: false, error: 'Ação extensionista não encontrada.' };
+  }
+
+  if (profile.role === 'docente' && existing.coordinator_id !== profile.id) {
+    return { success: false, error: 'Acesso negado: você só pode retificar suas próprias ações.' };
+  }
+
+  if (!['rascunho', 'rejeitado'].includes(existing.status)) {
+    return {
+      success: false,
+      error: 'Somente ações em rascunho ou devolvidas para retificação podem ser editadas.',
+    };
+  }
+
+  let filePath = existing.external_mirror_pdf_url;
+  let fileSha256 = existing.external_mirror_sha256;
+
+  const maybeFile = formData.get('mirror_pdf') as File | null;
+  if (maybeFile && maybeFile.size > 0) {
+    const pdfResult = await validateAndHashPdf(maybeFile);
+    if (!pdfResult.ok) {
+      return { success: false, error: pdfResult.error };
+    }
+    const newPath = `${profile.id}/${Date.now()}_espelho_${validation.data.registry_system}.pdf`;
+    const { error: uploadError } = await supabase.storage
+      .from('event-mirrors')
+      .upload(newPath, pdfResult.buffer, {
+        contentType: 'application/pdf',
+        upsert: false,
+      });
+
+    if (uploadError) {
+      return { success: false, error: 'Falha ao enviar o novo espelho em PDF.' };
+    }
+    filePath = newPath;
+    fileSha256 = pdfResult.sha256;
+  }
+
+  const clientIp = await getClientIp();
+  const nowIso = new Date().toISOString();
+
+  const { error: updateError } = await (supabase.from('events') as any)
+    .update({
+      title: validation.data.title,
+      registry_system: validation.data.registry_system as AcademicSystemType,
+      external_registry_id: validation.data.external_registry_id,
+      siga_id: validation.data.external_registry_id,
+      modality: validation.data.modality as ModalityType,
+      location: validation.data.location,
+      workload_hours: validation.data.workload_hours,
+      description: validation.data.description || null,
+      public_summary: validation.data.public_summary || null,
+      dissemination_url: validation.data.dissemination_url || null,
+      policy_axes: validation.data.policy_axes as PolicyAxisType[],
+      paex_ack: validation.data.paex_ack,
+      status: 'submetido',
+      external_mirror_pdf_url: filePath,
+      external_mirror_sha256: fileSha256,
+      siga_mirror_pdf_url: filePath,
+      siga_mirror_sha256: fileSha256,
+      legal_responsibility_accepted: true,
+      legal_accepted_at: nowIso,
+      legal_accepted_ip: clientIp,
+    })
+    .eq('id', idCheck.data);
+
+  if (updateError) {
+    return { success: false, error: sanitizeDatabaseError(updateError) };
+  }
+
+  await (supabase.from('event_audit_logs') as any).insert({
+    event_id: idCheck.data,
+    auditor_id: profile.id,
+    previous_status: existing.status,
+    new_status: 'submetido',
+    justification: 'Proposta retificada e ressubmetida pelo docente para nova auditoria.',
+    ip_address: clientIp,
+  });
+
+  revalidatePath('/docente');
+  revalidatePath(`/docente/editar/${idCheck.data}`);
+  revalidatePath('/auditoria');
   return { success: true };
 }

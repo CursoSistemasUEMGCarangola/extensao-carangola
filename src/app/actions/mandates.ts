@@ -10,7 +10,7 @@ import { type ActionResponse } from '@/types/actions';
 import { formatMASP, sanitizeDatabaseError } from '@/lib/utils';
 
 const CreateMandateSchema = z.object({
-  role: z.enum(['coordenador_extensao', 'diretor_unidade'], {
+  role: z.enum(['coordenador_extensao', 'diretor_unidade', 'vice_diretor_unidade'], {
     message: 'Papel do mandato inválido.',
   }),
   authority_name: z.string().min(3, 'Nome da autoridade deve conter ao menos 3 caracteres.').trim(),
@@ -20,6 +20,14 @@ const CreateMandateSchema = z.object({
 });
 
 const MandateIdSchema = z.string().uuid('Identificador de mandato inválido.');
+
+const UpdateActiveMandateSchema = z.object({
+  mandateId: z.string().uuid('Identificador de mandato inválido.'),
+  authority_name: z.string().min(3, 'Nome da autoridade deve conter ao menos 3 caracteres.').trim(),
+  masp: z.string().min(3, 'MASP institucional é obrigatório.').transform(formatMASP),
+  official_act: z.string().min(5, 'Ato normativo (Portaria/Resolução) é obrigatório.').trim(),
+  start_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Data de início deve estar no formato AAAA-MM-DD.'),
+});
 
 /**
  * Cria ou substitui o mandato ativo de uma autoridade signatária.
@@ -116,5 +124,70 @@ export async function deactivateMandateAction(mandateId: string): Promise<Action
   }
 
   revalidatePath('/admin/mandatos');
+  return { success: true };
+}
+
+/**
+ * Atualiza os dados cadastrais de um mandato atualmente ativo (Coordenador ou Diretor).
+ * Mandatos históricos encerrados permanecem imutáveis para preservar a cadeia de custódia.
+ */
+export async function updateActiveMandateAction(formData: FormData): Promise<ActionResponse> {
+  try {
+    await requireRole(['admin_extensao']);
+  } catch (err: any) {
+    return { success: false, error: err.message };
+  }
+
+  const parsed = UpdateActiveMandateSchema.safeParse({
+    mandateId: String(formData.get('mandateId') || ''),
+    authority_name: String(formData.get('authority_name') || ''),
+    masp: String(formData.get('masp') || ''),
+    official_act: String(formData.get('official_act') || ''),
+    start_date: String(formData.get('start_date') || ''),
+  });
+
+  if (!parsed.success) {
+    return {
+      success: false,
+      error: parsed.error.issues[0]?.message || 'Dados inválidos.',
+    };
+  }
+
+  const supabase = await createClient();
+  const table = supabase.from('mandates') as any;
+
+  const { data: existing, error: fetchError } = await table
+    .select('id, is_active')
+    .eq('id', parsed.data.mandateId)
+    .single();
+
+  if (fetchError || !existing) {
+    return { success: false, error: 'Mandato não encontrado.' };
+  }
+
+  if (!existing.is_active) {
+    return {
+      success: false,
+      error: 'Mandatos históricos encerrados são imutáveis e não podem ser alterados.',
+    };
+  }
+
+  const { error: updateError } = await table
+    .update({
+      authority_name: parsed.data.authority_name,
+      masp: parsed.data.masp,
+      official_act: parsed.data.official_act,
+      start_date: parsed.data.start_date,
+    })
+    .eq('id', parsed.data.mandateId)
+    .eq('is_active', true);
+
+  if (updateError) {
+    return { success: false, error: sanitizeDatabaseError(updateError) };
+  }
+
+  revalidatePath('/admin/mandatos');
+  revalidatePath('/auditoria');
+  revalidatePath('/admin/paex');
   return { success: true };
 }

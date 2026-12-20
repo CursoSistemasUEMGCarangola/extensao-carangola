@@ -14,8 +14,9 @@ import {
   Lock,
 } from 'lucide-react';
 import { StatusAlert } from '@/components/ui/StatusAlert';
-import { calculateSHA256 } from '@/lib/crypto';
+import { LoadingButton } from '@/components/ui/LoadingButton';
 import { formatDisplayDate } from '@/lib/utils';
+import { useRouter } from 'next/navigation';
 
 interface SystemBackupRecord {
   id: string;
@@ -30,7 +31,11 @@ interface BackupControlPanelProps {
 }
 
 export function BackupControlPanel({ recentBackups }: BackupControlPanelProps) {
+  const router = useRouter();
   const [isVerifying, setIsVerifying] = useState(false);
+  const [isRestoring, setIsRestoring] = useState(false);
+  const [parsedBackupPayload, setParsedBackupPayload] = useState<unknown>(null);
+  const [restoreStatus, setRestoreStatus] = useState<{ type: 'error' | 'success'; message: string } | null>(null);
   const [verificationResult, setVerificationResult] = useState<{
     valid: boolean;
     declaredChecksum: string;
@@ -47,6 +52,8 @@ export function BackupControlPanel({ recentBackups }: BackupControlPanelProps) {
 
     setIsVerifying(true);
     setVerificationResult(null);
+    setParsedBackupPayload(null);
+    setRestoreStatus(null);
 
     try {
       const text = await file.text();
@@ -83,7 +90,10 @@ export function BackupControlPanel({ recentBackups }: BackupControlPanelProps) {
         exportedAt: parsed.exported_at,
         totalRecords: parsed.table_counts?.total || 0,
       });
-    } catch (err: any) {
+      if (isValid) {
+        setParsedBackupPayload(parsed);
+      }
+    } catch {
       setVerificationResult({
         valid: false,
         declaredChecksum: 'N/A',
@@ -92,6 +102,40 @@ export function BackupControlPanel({ recentBackups }: BackupControlPanelProps) {
       });
     } finally {
       setIsVerifying(false);
+    }
+  };
+
+  const handleRestoreBackup = async () => {
+    if (!parsedBackupPayload || !verificationResult?.valid) return;
+    setIsRestoring(true);
+    setRestoreStatus(null);
+
+    try {
+      const response = await fetch('/api/system/backup', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(parsedBackupPayload),
+      });
+      const result = await response.json();
+      if (!response.ok || !result.success) {
+        setRestoreStatus({
+          type: 'error',
+          message: result.error || 'Falha ao reidratar o banco de dados.',
+        });
+      } else {
+        setRestoreStatus({
+          type: 'success',
+          message: `Reidratação transacional concluída com sucesso (${result.totalRestored} registros processados com imutabilidade preservada).`,
+        });
+        router.refresh();
+      }
+    } catch {
+      setRestoreStatus({
+        type: 'error',
+        message: 'Erro de comunicação ao tentar restaurar o backup.',
+      });
+    } finally {
+      setIsRestoring(false);
     }
   };
 
@@ -273,7 +317,32 @@ export function BackupControlPanel({ recentBackups }: BackupControlPanelProps) {
                 </div>
               </div>
             )}
+
+            {verificationResult.valid && parsedBackupPayload !== null && (
+              <div className="pt-3 border-t border-emerald-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <p className="text-xs text-emerald-800">
+                  <strong>US 1.3.1:</strong> O arquivo foi validado criptograficamente. Você pode reidratar os registros ausentes ou atualizáveis mantendo a imutabilidade das certidões já emitidas.
+                </p>
+                <LoadingButton
+                  type="button"
+                  loading={isRestoring}
+                  loadingText="Reidratando Banco..."
+                  onClick={handleRestoreBackup}
+                  className="bg-emerald-700 hover:bg-emerald-800 text-xs whitespace-nowrap"
+                >
+                  Restaurar / Reidratar Acervo
+                </LoadingButton>
+              </div>
+            )}
           </div>
+        )}
+
+        {restoreStatus && (
+          <StatusAlert
+            variant={restoreStatus.type}
+            message={restoreStatus.message}
+            onClose={() => setRestoreStatus(null)}
+          />
         )}
       </div>
 

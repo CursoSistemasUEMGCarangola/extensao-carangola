@@ -14,6 +14,7 @@ import type {
 export const MANDATE_ROLE_LABELS: Record<MandateRole, string> = {
   coordenador_extensao: 'Coordenador de Extensão (NUPEX)',
   diretor_unidade: 'Diretor da Unidade Carangola',
+  vice_diretor_unidade: 'Vice-Diretor da Unidade Carangola',
 };
 
 export const USER_ROLE_LABELS: Record<UserRole, string> = {

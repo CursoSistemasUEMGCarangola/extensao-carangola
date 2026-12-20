@@ -1,18 +1,8 @@
-# Automações de DevOps e Keepalive
+# Governança DevOps — Portal de Extensão UEMG Carangola
 
-O arquivo `supabase-keepalive.yml` neste diretório contém a automação de ping preventivo do PostgreSQL (gerando escrita WAL real para impedir a suspensão por inatividade do plano gratuito do Supabase).
+A arquitetura do portal opera sob o princípio **Custo Zero** (Vercel Hobby + Supabase Free Tier), sem serviços pagos ou rotinas de *keepalive* artificiais.
 
-### Como ativar no GitHub Actions:
-1. Caso deseje executar essa automação no repositório, certifique-se de que o seu Personal Access Token (PAT) do GitHub possua o escopo **`workflow`** habilitado em:
-   `GitHub -> Settings -> Developer settings -> Personal access tokens -> Edit -> marque 'workflow'`.
-2. Mova o arquivo para a pasta de workflows:
-   ```bash
-   mkdir -p .github/workflows
-   cp docs/devops/supabase-keepalive.yml .github/workflows/
-   git add .github/workflows/
-   git commit -m "ci: ativar keepalive do supabase"
-   git push origin main
-   ```
-3. Configure os segredos no repositório (`Settings -> Secrets and variables -> Actions`):
-   - `NEXT_PUBLIC_SUPABASE_URL`
-   - `NEXT_PUBLIC_SUPABASE_ANON_KEY`
+## Procedimentos Operacionais
+- **Migrações SQL:** Localizadas em `supabase/migrations/` (`0000` a `0004`), seguindo estritamente o Bloco Quádruplo DDL (`CREATE/ALTER` → `ENABLE RLS` → `GRANT` → `POLICY`).
+- **Bootstrap Inicial:** Em ambientes recém-provisionados, execute `npx tsx scripts/bootstrap_initial_admin.ts` para criar o primeiro usuário `admin_extensao`.
+- **Backup & Reidratação:** `/api/system/backup` (`GET` para exportação JSON + SHA-256; `POST` para reidratação transacional autenticada).

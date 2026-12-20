@@ -9,7 +9,7 @@ export type Json =
 export type UserRole = 'participante' | 'monitor' | 'docente' | 'admin_extensao';
 export type EventStatus = 'rascunho' | 'submetido' | 'aprovado' | 'em_andamento' | 'encerrado' | 'rejeitado';
 export type ModalityType = 'presencial' | 'remoto' | 'hibrido';
-export type MandateRole = 'coordenador_extensao' | 'diretor_unidade';
+export type MandateRole = 'coordenador_extensao' | 'diretor_unidade' | 'vice_diretor_unidade';
 export type AcademicSystemType = 'siga' | 'suap' | 'sigaa' | 'outro';
 export type PolicyAxisType =
   | 'extensao'
@@ -35,6 +35,7 @@ export interface Database {
           cpf: string;
           full_name: string;
           email: string;
+          personal_email: string | null;
           masp: string | null;
           role: UserRole;
           created_at: string;
@@ -45,6 +46,7 @@ export interface Database {
           cpf: string;
           full_name: string;
           email: string;
+          personal_email?: string | null;
           masp?: string | null;
           role?: UserRole;
           created_at?: string;
@@ -55,6 +57,7 @@ export interface Database {
           cpf?: string;
           full_name?: string;
           email?: string;
+          personal_email?: string | null;
           masp?: string | null;
           role?: UserRole;
           created_at?: string;
@@ -332,26 +335,26 @@ export interface Database {
         };
         Relationships: [];
       };
-      keepalive: {
+      paex_weekly_checklists: {
         Row: {
-          id: number;
-          last_ping: string;
-          ping_count: number;
-          source: string | null;
+          id: string;
+          week_key: string;
+          operator_id: string;
+          completed_tasks: string[];
           updated_at: string;
         };
         Insert: {
-          id?: number;
-          last_ping?: string;
-          ping_count?: number;
-          source?: string | null;
+          id?: string;
+          week_key: string;
+          operator_id: string;
+          completed_tasks?: string[];
           updated_at?: string;
         };
         Update: {
-          id?: number;
-          last_ping?: string;
-          ping_count?: number;
-          source?: string | null;
+          id?: string;
+          week_key?: string;
+          operator_id?: string;
+          completed_tasks?: string[];
           updated_at?: string;
         };
         Relationships: [];

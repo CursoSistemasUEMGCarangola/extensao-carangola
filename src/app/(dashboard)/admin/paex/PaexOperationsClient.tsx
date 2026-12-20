@@ -3,7 +3,12 @@
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { createDisseminationPostAction } from '@/app/actions/paex';
+import {
+  createDisseminationPostAction,
+  deleteDisseminationPostAction,
+  saveWeeklyChecklistAction,
+  toggleDisseminationPostVisibilityAction,
+} from '@/app/actions/paex';
 import {
   DISSEMINATION_CHANNEL_LABELS,
   PAEX_MANDATORY_CITATION,
@@ -30,6 +35,7 @@ import {
   Printer,
   QrCode,
   Sparkles,
+  Trash2,
 } from 'lucide-react';
 
 export interface PaexMetricsSummary {
@@ -51,6 +57,9 @@ interface PaexOperationsClientProps {
   metrics: PaexMetricsSummary;
   approvedEvents: { id: string; title: string; external_registry_id: string }[];
   recentPosts: DisseminationPost[];
+  isAdminExtensao: boolean;
+  initialWeekKey: string;
+  initialCompletedTasks: string[];
 }
 
 const WEEKLY_WORKPLAN_20H = [
@@ -91,11 +100,20 @@ export function PaexOperationsClient({
   metrics,
   approvedEvents,
   recentPosts,
+  isAdminExtensao,
+  initialWeekKey,
+  initialCompletedTasks,
 }: PaexOperationsClientProps) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [anonymousMode, setAnonymousMode] = useState(false);
-  const [checkedTasks, setCheckedTasks] = useState<Record<string, boolean>>({});
+  const [checkedTasks, setCheckedTasks] = useState<Record<string, boolean>>(() => {
+    const map: Record<string, boolean> = {};
+    for (const id of initialCompletedTasks) {
+      map[id] = true;
+    }
+    return map;
+  });
   const [selectedAxes, setSelectedAxes] = useState<PolicyAxisType[]>(['extensao']);
   const [paexAck, setPaexAck] = useState(true);
   const [status, setStatus] = useState<{ type: 'error' | 'success'; message: string } | null>(
@@ -370,9 +388,16 @@ export function PaexOperationsClient({
                 <input
                   type="checkbox"
                   checked={done}
-                  onChange={(e) =>
-                    setCheckedTasks((prev) => ({ ...prev, [item.id]: e.target.checked }))
-                  }
+                  onChange={(e) => {
+                    const nextMap = { ...checkedTasks, [item.id]: e.target.checked };
+                    setCheckedTasks(nextMap);
+                    const nextCompleted = Object.entries(nextMap)
+                      .filter(([, val]) => val)
+                      .map(([key]) => key);
+                    startTransition(async () => {
+                      await saveWeeklyChecklistAction(initialWeekKey, nextCompleted);
+                    });
+                  }}
                   className="mt-1 w-4 h-4 rounded text-emerald-700 focus:ring-emerald-600 border-slate-300 no-print"
                 />
                 <div className="space-y-1">
@@ -600,17 +625,62 @@ export function PaexOperationsClient({
                   <p className="text-xs text-slate-600 line-clamp-2">{post.summary}</p>
                 </div>
 
-                {post.external_url && (
-                  <a
-                    href={post.external_url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 text-xs font-bold text-uemg-blue-700 hover:underline whitespace-nowrap no-print"
+                <div className="flex items-center gap-3 flex-wrap no-print">
+                  <button
+                    type="button"
+                    disabled={isPending}
+                    onClick={() => {
+                      startTransition(async () => {
+                        const res = await toggleDisseminationPostVisibilityAction(
+                          post.id,
+                          !post.is_published
+                        );
+                        if (!res.success) {
+                          setStatus({ type: 'error', message: res.error || 'Erro ao alterar visibilidade.' });
+                        } else {
+                          router.refresh();
+                        }
+                      });
+                    }}
+                    className="inline-flex items-center gap-1 text-xs font-semibold text-slate-700 hover:text-uemg-blue-800"
                   >
-                    Abrir link
-                    <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
-                  </a>
-                )}
+                    {post.is_published ? 'Ocultar' : 'Publicar'}
+                  </button>
+
+                  {isAdminExtensao && (
+                    <button
+                      type="button"
+                      disabled={isPending}
+                      onClick={() => {
+                        if (!window.confirm('Excluir permanentemente esta peça de divulgação?')) return;
+                        startTransition(async () => {
+                          const res = await deleteDisseminationPostAction(post.id);
+                          if (!res.success) {
+                            setStatus({ type: 'error', message: res.error || 'Erro ao excluir peça.' });
+                          } else {
+                            router.refresh();
+                          }
+                        });
+                      }}
+                      className="inline-flex items-center gap-1 text-xs font-semibold text-red-700 hover:text-red-800"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                      Excluir
+                    </button>
+                  )}
+
+                  {post.external_url && (
+                    <a
+                      href={post.external_url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 text-xs font-bold text-uemg-blue-700 hover:underline whitespace-nowrap"
+                    >
+                      Abrir link
+                      <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
+                    </a>
+                  )}
+                </div>
               </div>
             ))}
           </div>

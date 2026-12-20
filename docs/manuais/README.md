@@ -12,7 +12,7 @@ Bem-vindo ao centro de documentação operacional do **Portal de Extensão Unive
 Selecione o perfil correspondente para acessar o manual detalhado:
 
 * 🏛️ [**Manual do Coordenador de Extensão (Administrador)**](./MANUAL_COORDENADOR.md)
-  * Homologação institucional multissistema, gestão de mandatos (`/admin/mandatos`), motor de certidões, protocolo de revogação, pacotes de protocolo SEI-MG, Cold Ledger offline, backups assinados (`/admin/dados`) e protocolo do Cofre de Contingência.
+  * Homologação institucional multissistema, cadastro e gestão de usuários/perfis (`/admin/usuarios`), gestão e edição de mandatos (`/admin/mandatos`), motor de certidões, protocolo de revogação, pacotes SEI-MG, Cold Ledger offline e backups assinados (`/admin/dados`).
 * 👨‍🏫 [**Manual do Professor / Docente Proponente**](./MANUAL_DOCENTE.md)
   * Cadastro de ações extensionistas, seleção do sistema de registro (SIGA/SUAP), upload de espelho em PDF, termo art. 299, programação de sessões e acompanhamento de certificados.
 * 🎓 [**Manual do Estudante / Participante / Comunidade**](./MANUAL_ESTUDANTE.md)
@@ -41,7 +41,8 @@ Selecione o perfil correspondente para acessar o manual detalhado:
 | Upload do espelho do SIGA em PDF com hash SHA-256 | ✅ | ✅ | ❌ | ❌ |
 | Auditoria e homologação de ação (SIGA Gate) | ✅ | ❌ | ❌ | ❌ |
 | Credenciamento de auditório (PWA Offline) | ✅ | ✅ | ✅ | ❌ |
-| Gestão de mandatos das autoridades (`/admin/mandatos`) | ✅ | ❌ | ❌ | ❌ |
+| Gestão de usuários e atribuição de papéis (`/admin/usuarios`) | ✅ | ❌ | ❌ | ❌ |
+| Gestão e edição de mandatos das autoridades (`/admin/mandatos`) | ✅ | ❌ | ❌ | ❌ |
 | Revogação administrativa de certidão com tarja pública | ✅ | ❌ | ❌ | ❌ |
 | Geração de Pacote de Protocolo SEI-MG e vinculação | ✅ | ❌ | ❌ | ❌ |
 | Download de Cold Ledger (CSV + Validador Offline) | ✅ | ❌ | ❌ | ❌ |
