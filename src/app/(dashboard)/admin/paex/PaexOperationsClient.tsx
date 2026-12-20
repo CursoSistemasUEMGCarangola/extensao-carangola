@@ -71,9 +71,9 @@ const WEEKLY_WORKPLAN_20H = [
   {
     id: 'frente-3',
     hours: '4h / semana',
-    title: 'Apoio ao Seminário de Pesquisa e Extensão (PWA & Murais QR Code)',
+    title: 'Apoio ao Seminário P&E (Pesquisa e Extensão)',
     detail:
-      'Higienizar planilhas CSV de programação do Seminário PWA e imprimir/afixar cartazes QR Code A4 (/seminario) nos murais físicos da Unidade Carangola.',
+      'Higienizar planilhas CSV de programação do Seminário P&E e apoiar a divulgação do acesso via QR Code (/seminario) na Unidade Carangola.',
   },
   {
     id: 'frente-4',
@@ -341,7 +341,7 @@ export function PaexOperationsClient({
               className="inline-flex items-center gap-1 font-bold text-uemg-blue-700 hover:underline"
             >
               <QrCode className="w-3.5 h-3.5" aria-hidden="true" />
-              Cartaz QR Seminário
+              QR Code Seminário P&amp;E
             </Link>
             <a
               href={SEMINARIO_PWA_URL}
@@ -349,7 +349,7 @@ export function PaexOperationsClient({
               rel="noopener noreferrer"
               className="inline-flex items-center gap-1 font-bold text-uemg-blue-700 hover:underline"
             >
-              PWA Seminário
+              Aplicativo Seminário P&amp;E
               <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
             </a>
           </div>
@@ -500,7 +500,7 @@ export function PaexOperationsClient({
                 htmlFor="post_external_url"
                 className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1"
               >
-                Link Externo Multiplataforma (HTTPS Opcional — Instagram, Periódico, Anais ou Seminário PWA)
+                Link Externo Multiplataforma (HTTPS Opcional — Instagram, Periódico, Anais ou Seminário P&amp;E)
               </label>
               <input
                 id="post_external_url"

@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Check, Copy, Printer } from 'lucide-react';
+import { Check, Copy } from 'lucide-react';
 
 interface SeminarioPosterControlsProps {
   pwaUrl: string;
@@ -20,23 +20,8 @@ export function SeminarioPosterControls({ pwaUrl }: SeminarioPosterControlsProps
     }
   };
 
-  const handlePrintPoster = () => {
-    if (typeof window !== 'undefined') {
-      window.print();
-    }
-  };
-
   return (
     <div className="flex flex-wrap items-center gap-3 no-print">
-      <button
-        type="button"
-        onClick={handlePrintPoster}
-        className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-uemg-blue-700 hover:bg-uemg-blue-800 text-white font-bold text-xs shadow-sm transition-colors focus-visible:ring-2 focus-visible:ring-uemg-blue-600"
-      >
-        <Printer className="w-4 h-4" aria-hidden="true" />
-        Imprimir Cartaz QR Code para Mural (A4)
-      </button>
-
       <button
         type="button"
         onClick={handleCopy}
@@ -51,7 +36,7 @@ export function SeminarioPosterControls({ pwaUrl }: SeminarioPosterControlsProps
         ) : (
           <>
             <Copy className="w-4 h-4" aria-hidden="true" />
-            Copiar Link do PWA
+            Copiar Link do Aplicativo
           </>
         )}
       </button>

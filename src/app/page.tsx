@@ -17,6 +17,7 @@ import {
 import { createClient } from "@/lib/supabase/server";
 import {
   ACADEMIC_SYSTEM_LABELS,
+  getSeminarioEdition,
   PAEX_MANDATORY_CITATION,
   POLICY_AXIS_LABELS,
   SEMINARIO_PWA_URL,
@@ -24,6 +25,7 @@ import {
 import type { Event, AcademicSystemType, PolicyAxisType } from "@/types/database.types";
 
 export default async function HomePage() {
+  const edition = getSeminarioEdition();
   const supabase = await createClient();
   const { data: events } = await (supabase.from('events') as any)
     .select('id, title, public_summary, policy_axes, paex_ack, modality, workload_hours, location, registry_system, external_registry_id, created_at')
@@ -75,11 +77,11 @@ export default async function HomePage() {
               </Link>
               <Link
                 href="/seminario"
-                aria-label="Acessar espaço do Seminário de Pesquisa e Extensão da UEMG Carangola"
+                aria-label={`Acessar espaço do ${edition}º Seminário de Pesquisa e Extensão da UEMG Carangola`}
                 className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-lg text-sm font-semibold bg-white/15 hover:bg-white/25 text-white border border-white/30 backdrop-blur-sm transition-all focus-visible:ring-2 focus-visible:ring-white"
               >
                 <QrCode className="w-4 h-4" aria-hidden="true" />
-                Seminário PWA
+                Seminário P&amp;E
               </Link>
               <Link
                 href="/validar"
@@ -259,19 +261,19 @@ export default async function HomePage() {
         )}
       </section>
 
-      {/* Destaque Institucional: Seminário de Pesquisa e Extensão (PWA Offline-First) */}
+      {/* Destaque Institucional: Seminário de Pesquisa e Extensão (Seminário P&E) */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8" aria-labelledby="seminario-home-title">
         <div className="bg-gradient-to-br from-uemg-blue-900 via-uemg-blue-950 to-slate-900 rounded-2xl p-8 sm:p-10 text-white border border-uemg-blue-800 shadow-elevation flex flex-col lg:flex-row lg:items-center justify-between gap-8">
           <div className="space-y-3 max-w-2xl">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-uemg-gold/20 border border-uemg-gold/40 text-xs font-bold uppercase tracking-wider text-uemg-gold">
               <Smartphone className="w-3.5 h-3.5" aria-hidden="true" />
-              Integração Institucional • Offline-First PWA
+              Integração Institucional • Acesso Offline-First
             </div>
             <h2 id="seminario-home-title" className="text-2xl sm:text-3xl font-extrabold tracking-tight">
-              Seminário de Pesquisa e Extensão — UEMG Carangola
+              {edition}º Seminário de Pesquisa e Extensão — UEMG Carangola
             </h2>
             <p className="text-sm sm:text-base text-slate-200 leading-relaxed">
-              Consulte o cronograma completo de apresentações, salas e atividades pelo aplicativo web progressivo (PWA) oficial da Unidade — funcional no celular mesmo sem sinal de internet nos corredores e auditórios.
+              Consulte o cronograma completo de apresentações, salas e atividades do {edition}º Seminário de Pesquisa e Extensão pelo aplicativo oficial da Unidade — funcional no celular mesmo sem sinal de internet nos corredores e auditórios.
             </p>
           </div>
 
@@ -281,7 +283,7 @@ export default async function HomePage() {
               className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-uemg-gold hover:bg-yellow-400 text-slate-950 font-bold text-sm shadow-md transition-colors focus-visible:ring-2 focus-visible:ring-white"
             >
               <QrCode className="w-4 h-4" aria-hidden="true" />
-              QR Code & Guia de Instalação
+              QR Code &amp; Guia de Instalação
             </Link>
             <a
               href={SEMINARIO_PWA_URL}
@@ -289,7 +291,7 @@ export default async function HomePage() {
               rel="noopener noreferrer"
               className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-white/10 hover:bg-white/20 text-white border border-white/25 font-semibold text-sm transition-colors focus-visible:ring-2 focus-visible:ring-white"
             >
-              Abrir Cronograma PWA
+              Abrir Cronograma do Seminário P&amp;E
               <ExternalLink className="w-4 h-4" aria-hidden="true" />
             </a>
           </div>

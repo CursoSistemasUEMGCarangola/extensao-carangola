@@ -117,7 +117,7 @@ export default function RootLayout({
                 href="/seminario"
                 className="hidden sm:inline-block text-sm font-medium text-slate-700 hover:text-uemg-blue-700 transition-colors rounded px-1 focus-visible:ring-2 focus-visible:ring-uemg-blue-600"
               >
-                Seminário PWA
+                Seminário P&amp;E
               </Link>
               <Link
                 href="/validar"
@@ -183,7 +183,7 @@ export default function RootLayout({
                   </li>
                   <li>
                     <Link href="/seminario" className="hover:text-white transition-colors underline">
-                      Seminário de Pesquisa e Extensão (PWA Offline)
+                      Seminário P&amp;E (Pesquisa e Extensão)
                     </Link>
                   </li>
                   <li>

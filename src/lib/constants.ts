@@ -82,7 +82,7 @@ export const DISSEMINATION_CHANNEL_LABELS: Record<DisseminationChannelType, stri
   portal: 'Vitrine Editorial do Portal',
   redes_sociais: 'Redes Sociais Institucionais',
   mural_qrcode: 'Mural Físico / Cartaz QR Code',
-  seminario_pwa: 'Seminário de Pesquisa e Extensão (PWA)',
+  seminario_pwa: 'Seminário P&E (Aplicativo Oficial)',
   boletim_institucional: 'Boletim / Comunicado da Unidade',
   periodico_cientifico: 'Periódico Científico / Anais',
 };
@@ -98,3 +98,11 @@ export const SEMINARIO_PWA_URL =
 export const SEMINARIO_REPO_URL =
   process.env.NEXT_PUBLIC_SEMINARIO_REPO_URL ||
   'https://github.com/CursoSistemasUEMGCarangola/seminario-uemg-carangola';
+
+/**
+ * Calcula dinamicamente a edição do Seminário de Pesquisa e Extensão da UEMG Carangola.
+ * Referência histórica oficial: 2026 = 28ª edição (year - 1998).
+ */
+export function getSeminarioEdition(year: number = new Date().getUTCFullYear()): number {
+  return year - 1998;
+}

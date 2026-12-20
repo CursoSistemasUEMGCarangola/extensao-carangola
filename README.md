@@ -42,7 +42,7 @@ Concebido para operar nas camadas gratuitas sustentáveis (*Free Tiers* da Verce
 1. **Submissão Docente Multissistema (`/docente/nova-acao`):** Cadastro de ações vinculadas ao registro corporativo oficial (`SIGA`, `SUAP`, `SIGAA` ou equivalente), com upload do espelho PDF, aceite sob o art. 299 do Código Penal, classificação nos 6 eixos institucionais da UEMG e resumo em linguagem cidadã acessível.
 2. **Gate de Auditoria NUPEX (`/auditoria`):** Conferência lado a lado com verificação de Magic Bytes (`%PDF-`), checksum SHA-256 e trilha imutável em `event_audit_logs`.
 3. **Vitrine Pública Editorial (`/eventos`):** Catálogo acessível de ações abertas, memória de resultados socializados e mural mensal de peças de popularização da ciência com crédito obrigatório **`PAEx/UEMG`**.
-4. **Integração com o Seminário de Pesquisa e Extensão (`/seminario`):** Ponte institucional em *Acoplamento Zero* para o aplicativo PWA *offline-first* do Seminário (https://seminario-uemg-carangola.vercel.app/), com gerador de cartazes QR Code A4 para murais físicos e guia de instalação Android/iOS.
+4. **Integração com o Seminário de Pesquisa e Extensão (`/seminario`):** Ponte institucional em *Acoplamento Zero* para o aplicativo oficial *offline-first* do Seminário P&E (28º em 2026, com contagem anual dinâmica em `getSeminarioEdition()`), com QR Code e guia de instalação Android/iOS.
 5. **Credenciamento Mobile Offline (`/monitor/checkin`):** Validação matemática local de credenciais assinadas com **Ed25519** (< 10 ms sem internet), persistência em `IndexedDB` e reconciliação monotônica CRDT.
 6. **Certificação de Ouvintes sob Demanda (`/certificados/[regId]` e `/validar`):** Renderização vetorial A4 em memória com Chancela Tipográfica Eletrônica SEI-MG e consulta pública com mascaramento LGPD.
 7. **Governança PAEx, SEI-MG e Soberania de Dados (`/admin/paex` e `/admin/dados`):** Acompanhamento das 20h semanais do bolsista, exportação de métricas agregadas Zero PII (com Modo Anônimo), pacotes *air-gapped* para o SEI-MG, backups JSON assinados e Cold Ledger offline perpétuo.
@@ -68,7 +68,7 @@ flowchart TD
     A["Docente Proponente"] -->|"1. Submete Ação + Espelho PDF + Resumo Acessível"| B["Gate de Auditoria NUPEX (/auditoria)"]
     B -->|"2. Magic Bytes %PDF- + Hash SHA-256 + RLS"| C[("Supabase PostgreSQL")]
     C -->|"3A. Ações & Peças Editoriais"| D["Vitrine de Divulgação Científica (/eventos)"]
-    D <-->|"Acoplamento Zero (HTTPS + Cartaz QR A4)"| S["Seminário de P&E PWA (/seminario)"]
+    D <-->|"Acoplamento Zero (HTTPS + QR Code)"| S["Seminário P&E (/seminario)"]
     D -->|"4. Inscrição Acessível WCAG 2.1 AA"| E["Credencial Assinada Ed25519 (Server-Only)"]
     E -->|"5. Leitura Offline + IndexedDB + CRDT LEAST"| F["Scanner PWA de Auditório (/monitor/checkin)"]
     F --> C
@@ -82,9 +82,9 @@ flowchart TD
 - Filtro público acessível pelos **6 eixos institucionais** (*Extensão, Pesquisa, NAE/Inclusão, NIT/Inovação, AICI/Internacionalização e Periódicos Científicos*), por fase (*Inscrições Abertas* vs. *Memória & Resultados Socializados*) e por busca textual.
 - Camada dupla de comunicação: preserva a ementa técnica homologada e destaca o **Resumo de Divulgação Científica em Linguagem Acessível**, metadados *OpenGraph* validados e chancela de fomento **`PAEx/UEMG`**.
 
-### 2. Espaço Dedicado ao Seminário de Pesquisa e Extensão (`/seminario` — Acoplamento Zero)
-- Integração estritamente desacoplada (sem compartilhamento de banco de dados ou fusão de código) com o aplicativo *offline-first* oficial do Seminário: https://seminario-uemg-carangola.vercel.app/ (repositório institucional público: https://github.com/CursoSistemasUEMGCarangola/seminario-uemg-carangola).
-- Gera sob demanda via CSS Print o **Cartaz Institucional A4 com QR Code vetorial (`level="H"`)** para fixação nos murais físicos do campus e apresenta tutorial passo a passo de instalação (*"Adicionar à Tela de Início"*) para Android e iOS.
+### 2. Espaço Dedicado ao Seminário P&E (`/seminario` — Acoplamento Zero)
+- Integração estritamente desacoplada (sem compartilhamento de banco de dados ou fusão de código) com o aplicativo *offline-first* oficial do Seminário: https://seminario-uemg-carangola.vercel.app/.
+- Exibe dinamicamente a edição anual do evento (`getSeminarioEdition()` — `28º` em 2026), QR Code vetorial (`level="H"`), botão para copiar o link e tutorial passo a passo de instalação (*"Adicionar à Tela de Início"*) para Android e iOS.
 
 ### 3. Gate de Auditoria Multissistema (*The Hard Box*)
 - Desacoplado de um único sistema legado: suporta registros provenientes do `SIGA`, `SUAP`, `SIGAA` ou futuras plataformas institucionais (`registry_system` + `external_registry_id`).
@@ -110,7 +110,7 @@ Todas as rotas restritas são protegidas em dupla camada pelo Edge Proxy (`src/p
 
 | Papel Institucional | Escopo de Acesso no Ecossistema |
 | :--- | :--- |
-| **Público / Comunidade (`anon`)** | Vitrine científica (`/eventos`), espaço e cartaz do Seminário PWA (`/seminario`), inscrição em ações abertas, credencial QR Code, certidão sob demanda e consulta pública mascarada (`/validar`). |
+| **Público / Comunidade (`anon`)** | Vitrine científica (`/eventos`), espaço do Seminário P&E (`/seminario`), inscrição em ações abertas, credencial QR Code, certidão sob demanda e consulta pública mascarada (`/validar`). |
 | **`participante`** | Todos os recursos públicos + vínculo autenticado às suas inscrições e emissão titular de certidões. |
 | **`monitor`** | Operação do scanner PWA de credenciamento offline (`/monitor/checkin`), sincronização em lote e exportação de contingência. |
 | **`docente`** | Submissão de ações com espelho PDF e eixos PAEx (`/docente/nova-acao`), emissão de Pacote SEI das ações sob sua própria coordenação (anti-IDOR) e publicação/métricas na Central PAEx (`/admin/paex`). |
@@ -140,11 +140,11 @@ extensao-carangola/
 │   ├── proxy.ts                   # Guarda antecipada de prefixos restritos no Edge (Next.js 16)
 │   ├── app/
 │   │   ├── layout.tsx             # Skip-link eMAG, metadataBase OpenGraph e cabeçalho/rodapé
-│   │   ├── page.tsx               # Home institucional, ações abertas e destaque do Seminário PWA
+│   │   ├── page.tsx               # Home institucional, ações abertas e destaque do Seminário P&E
 │   │   ├── login/                 # Autenticação institucional Supabase Auth
 │   │   ├── eventos/               # Vitrine de divulgação científica (/eventos) e inscrição/credencial (/eventos/[id])
 │   │   ├── privacidade/           # Política de Privacidade institucional (LGPD)
-│   │   ├── seminario/             # Espaço dedicado ao Seminário PWA + Cartaz QR Code A4
+│   │   ├── seminario/             # Espaço dedicado ao Seminário P&E + QR Code e guia mobile
 │   │   ├── sobre/                 # Página institucional Sobre o Portal
 │   │   ├── termos-de-uso/         # Termos de Uso e responsabilidades administrativas
 │   │   ├── certificados/[regId]/  # Renderização sob demanda A4 paisagem

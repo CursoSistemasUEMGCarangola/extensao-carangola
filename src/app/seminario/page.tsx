@@ -2,16 +2,15 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { QRCodeSVG } from 'qrcode.react';
 import {
+  getSeminarioEdition,
   PAEX_MANDATORY_CITATION,
   SEMINARIO_PWA_URL,
-  SEMINARIO_REPO_URL,
 } from '@/lib/constants';
 import { SeminarioPosterControls } from './SeminarioPosterControls';
 import {
   ArrowLeft,
   Calendar,
   CheckCircle2,
-  Code2,
   Download,
   ExternalLink,
   QrCode,
@@ -21,31 +20,39 @@ import {
   WifiOff,
 } from 'lucide-react';
 
-export const metadata: Metadata = {
-  title: 'Seminário de Pesquisa e Extensão (PWA) | UEMG Carangola',
-  description:
-    'Acesso oficial, QR Code para murais físicos e guia de instalação offline-first do aplicativo PWA do Seminário de Pesquisa e Extensão da UEMG Unidade Carangola.',
-  openGraph: {
-    title: 'Seminário de Pesquisa e Extensão — Cronograma PWA | UEMG Carangola',
-    description:
-      'Consulte salas, horários e apresentações do Seminário de Pesquisa e Extensão da UEMG Carangola mesmo sem conexão de internet.',
-    images: [
-      {
-        url: '/assets/images/fachada-diurna.jpg',
-        width: 1200,
-        height: 630,
-        alt: 'Fachada Diurna da UEMG Unidade Carangola',
-      },
-    ],
-    type: 'website',
-  },
-};
+export const dynamic = 'force-dynamic';
 
-export default function SeminarioPwaPage() {
+export async function generateMetadata(): Promise<Metadata> {
+  const edition = getSeminarioEdition();
+  const title = `${edition}º Seminário de Pesquisa e Extensão (Seminário P&E) | UEMG Carangola`;
+  const description = `Acesso oficial, QR Code e guia de instalação offline-first do aplicativo do ${edition}º Seminário de Pesquisa e Extensão da UEMG Unidade Carangola.`;
+
+  return {
+    title,
+    description,
+    openGraph: {
+      title: `${edition}º Seminário de Pesquisa e Extensão — Cronograma | UEMG Carangola`,
+      description: `Consulte salas, horários e apresentações do ${edition}º Seminário de Pesquisa e Extensão da UEMG Carangola mesmo sem conexão de internet.`,
+      images: [
+        {
+          url: '/assets/images/fachada-diurna.jpg',
+          width: 1200,
+          height: 630,
+          alt: 'Fachada Diurna da UEMG Unidade Carangola',
+        },
+      ],
+      type: 'website',
+    },
+  };
+}
+
+export default function SeminarioPage() {
+  const edition = getSeminarioEdition();
+
   return (
     <div className="min-h-screen bg-slate-50 py-10 px-4 sm:px-6 lg:px-8">
       <div className="max-w-6xl mx-auto space-y-10">
-        {/* Navegação de retorno (oculta na impressão do cartaz de mural) */}
+        {/* Navegação de retorno */}
         <div className="flex items-center justify-between gap-4 no-print">
           <Link
             href="/eventos"
@@ -61,30 +68,30 @@ export default function SeminarioPwaPage() {
           </span>
         </div>
 
-        {/* Cartão Principal / Cartaz Imprimível A4 para Murais do Campus */}
+        {/* Cartão Principal do Seminário P&E */}
         <section
-          aria-labelledby="seminario-pwa-heading"
-          className="bg-white rounded-3xl border border-slate-200 shadow-elevation overflow-hidden print:shadow-none print:border-2 print:border-slate-900"
+          aria-labelledby="seminario-pe-heading"
+          className="bg-white rounded-3xl border border-slate-200 shadow-elevation overflow-hidden"
         >
-          <div className="bg-uemg-blue-900 text-white p-8 sm:p-10 print:bg-white print:text-slate-950 print:border-b-2 print:border-slate-900">
+          <div className="bg-uemg-blue-900 text-white p-8 sm:p-10">
             <div className="flex flex-wrap items-center gap-2 mb-3">
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 text-uemg-gold print:bg-slate-100 print:text-slate-900 text-xs font-bold uppercase tracking-wider">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 text-uemg-gold text-xs font-bold uppercase tracking-wider">
                 <WifiOff className="w-3.5 h-3.5" aria-hidden="true" />
-                Aplicativo Web Progressivo • Offline-First
+                Aplicativo Web • Offline-First
               </span>
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-200 print:bg-slate-100 print:text-slate-800 text-xs font-bold">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-200 text-xs font-bold">
                 UEMG Unidade Carangola • NUPEX
               </span>
             </div>
 
             <h1
-              id="seminario-pwa-heading"
+              id="seminario-pe-heading"
               className="text-2xl sm:text-4xl font-extrabold tracking-tight leading-tight"
             >
-              Seminário de Pesquisa e Extensão — Cronograma Interativo (PWA)
+              {edition}º Seminário de Pesquisa e Extensão — Seminário P&E
             </h1>
-            <p className="text-sm sm:text-base text-slate-200 print:text-slate-700 mt-3 max-w-3xl leading-relaxed">
-              Acesse a programação completa de comunicações orais, rodas de conversa, salas, horários e resumos do Seminário diretamente no seu smartphone, com funcionamento garantido mesmo em auditórios sem sinal Wi-Fi ou 4G.
+            <p className="text-sm sm:text-base text-slate-200 mt-3 max-w-3xl leading-relaxed">
+              Acesse a programação completa do {edition}º Seminário de Pesquisa e Extensão da UEMG Unidade Carangola — comunicações orais, rodas de conversa, salas, horários e resumos — diretamente no seu smartphone, com funcionamento garantido mesmo em auditórios sem sinal Wi-Fi ou 4G.
             </p>
           </div>
 
@@ -98,7 +105,7 @@ export default function SeminarioPwaPage() {
                     Programação em Tempo Real
                   </div>
                   <p className="text-xs text-slate-600 leading-relaxed">
-                    Filtro rápido por curso, eixo temático, data, turno, sala e autores dos trabalhos de Pesquisa e Extensão.
+                    Filtro rápido por curso, eixo temático, data, turno, sala e autores dos trabalhos do {edition}º Seminário de Pesquisa e Extensão.
                   </p>
                 </div>
 
@@ -108,7 +115,7 @@ export default function SeminarioPwaPage() {
                     Consulta 100% Offline
                   </div>
                   <p className="text-xs text-slate-600 leading-relaxed">
-                    Após o primeiro acesso, o Service Worker mantém todo o cronograma salvo localmente no aparelho, sem consumir franquia de dados.
+                    Após o primeiro acesso, o aplicativo mantém todo o cronograma salvo localmente no aparelho, sem consumir franquia de dados.
                   </p>
                 </div>
               </div>
@@ -130,25 +137,15 @@ export default function SeminarioPwaPage() {
                   className="inline-flex items-center gap-2 px-6 py-3.5 rounded-xl bg-uemg-gold hover:bg-yellow-400 text-slate-950 font-extrabold text-sm shadow-md transition-colors focus-visible:ring-2 focus-visible:ring-uemg-blue-700"
                 >
                   <Smartphone className="w-4 h-4" aria-hidden="true" />
-                  Abrir Aplicativo do Seminário Agora
+                  Abrir Aplicativo do Seminário P&amp;E
                   <ExternalLink className="w-4 h-4" aria-hidden="true" />
                 </a>
 
-                <a
-                  href={SEMINARIO_REPO_URL}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-2 px-4 py-3 rounded-xl bg-white hover:bg-slate-100 text-slate-800 border border-slate-300 font-semibold text-xs transition-colors focus-visible:ring-2 focus-visible:ring-uemg-blue-700"
-                >
-                  <Code2 className="w-4 h-4 text-uemg-blue-700" aria-hidden="true" />
-                  Repositório Público Institucional
-                </a>
+                <SeminarioPosterControls pwaUrl={SEMINARIO_PWA_URL} />
               </div>
-
-              <SeminarioPosterControls pwaUrl={SEMINARIO_PWA_URL} />
             </div>
 
-            {/* Coluna Direita: Bloco QR Code Oficial para Leitura e Impressão em Murais */}
+            {/* Coluna Direita: Bloco QR Code Oficial */}
             <div className="lg:col-span-5 flex flex-col items-center justify-center p-6 sm:p-8 rounded-2xl bg-slate-50 border-2 border-dashed border-uemg-blue-300 text-center space-y-4">
               <div className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-uemg-blue-900">
                 <QrCode className="w-4 h-4" aria-hidden="true" />
@@ -158,7 +155,7 @@ export default function SeminarioPwaPage() {
               <div
                 className="p-4 bg-white rounded-2xl shadow-sm border border-slate-200"
                 role="img"
-                aria-label={`QR Code de acesso direto ao aplicativo PWA do Seminário em ${SEMINARIO_PWA_URL}`}
+                aria-label={`QR Code de acesso direto ao aplicativo do ${edition}º Seminário de Pesquisa e Extensão em ${SEMINARIO_PWA_URL}`}
               >
                 <QRCodeSVG
                   value={SEMINARIO_PWA_URL}
@@ -185,9 +182,9 @@ export default function SeminarioPwaPage() {
         </section>
 
         {/* Instruções Curtas de Instalação ("Adicionar à Tela de Início") */}
-        <section aria-labelledby="instalacao-pwa-heading" className="space-y-6">
+        <section aria-labelledby="instalacao-app-heading" className="space-y-6">
           <div className="border-b border-slate-200 pb-3">
-            <h2 id="instalacao-pwa-heading" className="text-xl sm:text-2xl font-extrabold text-slate-900">
+            <h2 id="instalacao-app-heading" className="text-xl sm:text-2xl font-extrabold text-slate-900">
               Como Instalar na Tela de Início do Celular (Modo Offline)
             </h2>
             <p className="text-xs sm:text-sm text-slate-600 mt-1">
@@ -241,7 +238,7 @@ export default function SeminarioPwaPage() {
             </div>
           </div>
 
-          {/* Nota Arquitetural de Governança (Acoplamento Zero & Custo Zero) */}
+          {/* Nota Arquitetural de Governança */}
           <div className="bg-slate-900 text-slate-200 rounded-2xl p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 no-print">
             <div className="flex items-start gap-3">
               <CheckCircle2 className="w-5 h-5 text-emerald-400 flex-shrink-0 mt-0.5" aria-hidden="true" />
@@ -250,7 +247,7 @@ export default function SeminarioPwaPage() {
                   Arquitetura Independente de Custo Zero e Acoplamento Zero
                 </p>
                 <p className="text-slate-300">
-                  O PWA do Seminário opera de forma autônoma e estática para máxima velocidade nos dias de evento, enquanto a inscrição em ações extensionistas e a emissão de certidões com chancela eletrônica SEI-MG permanecem protegidas neste Portal de Extensão.
+                  O aplicativo do {edition}º Seminário de Pesquisa e Extensão opera de forma autônoma e estática para máxima velocidade nos dias de evento, enquanto a inscrição em ações extensionistas e a emissão de certidões com chancela eletrônica SEI-MG permanecem protegidas neste Portal de Extensão.
                 </p>
               </div>
             </div>

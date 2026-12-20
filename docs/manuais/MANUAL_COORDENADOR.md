@@ -150,7 +150,7 @@ A UEMG Unidade Carangola mantém o protocolo físico de transição de gestão d
 
 Para atender integralmente ao **Edital PAEx nº 12/2026** (Processo SEI `2350.01.0019774/2026-86`), a Coordenação dispõe da central **`/admin/paex`**:
 1. **Indicadores Consolidados sem PII (LGPD):** Acompanhe em tempo real o total de ações homologadas por eixo intersetorial (`Extensão`, `Pesquisa`, `NAE`, `NIT`, `AICI`, `Periódicos`), carga horária ofertada, público credenciado e certidões emitidas.
-2. **Supervisão do Plano de 20h/semana do Bolsista:** Checklist integrado das 4 frentes semanais (6h curadoria de 2 a 4 peças/mês + 6h acessibilidade/operação + 4h apoio ao Seminário PWA `/seminario` + 4h métricas e frequência mensal SEI até o dia 15).
+2. **Supervisão do Plano de 20h/semana do Bolsista:** Checklist integrado das 4 frentes semanais (6h curadoria de 2 a 4 peças/mês + 6h acessibilidade/operação + 4h apoio ao Seminário P&E `/seminario` + 4h métricas e frequência mensal SEI até o dia 15).
 3. **Modo Anônimo (`Item 7.5.1`):** Botão dedicado que oculta nomes e MASPs na interface para geração de capturas ou relatórios anônimos voltados a comissões avaliadoras.
 4. **Exportação PROEX (Custo Zero):** Exporte a planilha agregada `.CSV` (zero PII) ou imprima o relatório consolidado via CSS Print para instruir o Relatório Final (`editais.proex@uemg.br`).
 

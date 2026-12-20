@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { PAEX_MANDATORY_CITATION, SEMINARIO_PWA_URL } from '@/lib/constants';
+import { getSeminarioEdition, PAEX_MANDATORY_CITATION, SEMINARIO_PWA_URL } from '@/lib/constants';
 import {
   ArrowLeft,
   BookOpen,
@@ -21,6 +21,7 @@ export const metadata: Metadata = {
 };
 
 export default function SobrePage() {
+  const edition = getSeminarioEdition();
   return (
     <div className="min-h-screen bg-slate-50 py-10 px-4 sm:px-6 lg:px-8">
       <div className="max-w-4xl mx-auto space-y-8">
@@ -118,11 +119,11 @@ export default function SobrePage() {
                 3. Integração Desacoplada com o Seminário de Pesquisa e Extensão
               </h2>
               <p>
-                Para garantir máxima disponibilidade durante o Seminário anual de Pesquisa e Extensão da Unidade Carangola, este Portal mantém integração desacoplada (via link HTTPS e cartazes QR Code em{' '}
+                Para garantir máxima disponibilidade durante o {edition}º Seminário de Pesquisa e Extensão (Seminário P&amp;E) da Unidade Carangola, este Portal mantém integração desacoplada (via link HTTPS e QR Code em{' '}
                 <Link href="/seminario" className="font-semibold text-uemg-blue-700 underline">
                   /seminario
                 </Link>
-                ) com o aplicativo web progressivo <em>offline-first</em> do evento em{' '}
+                ) com o aplicativo oficial <em>offline-first</em> do evento em{' '}
                 <a
                   href={SEMINARIO_PWA_URL}
                   target="_blank"

@@ -146,7 +146,7 @@ export default async function EventosVitrinePage({ searchParams }: EventosVitrin
               className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-uemg-gold hover:bg-yellow-400 text-slate-950 font-bold text-xs sm:text-sm shadow-md transition-colors focus-visible:ring-2 focus-visible:ring-white self-start lg:self-auto"
             >
               <QrCode className="w-4 h-4" aria-hidden="true" />
-              Acessar Seminário de Pesquisa e Extensão (PWA)
+              Acessar Seminário P&amp;E (Pesquisa e Extensão)
             </Link>
           </div>
 

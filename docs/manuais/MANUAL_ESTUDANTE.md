@@ -9,7 +9,7 @@ Este manual destina-se a alunos de graduação, pós-graduação e membros da co
 
 ## 🧭 Menu Dinâmico do Participante
 
-- [1. Consulta de Ações, Vitrine Científica (/eventos) e Seminário PWA (/seminario)](#1-consulta-de-ações-vitrine-científica-eventos-e-seminário-pwa-seminario)
+- [1. Consulta de Ações, Vitrine Científica (/eventos) e Seminário P&E (/seminario)](#1-consulta-de-ações-vitrine-científica-eventos-e-seminário-pe-seminario)
 - [2. Inscrição Online Acessível](#2-inscrição-online-acessível)
 - [3. Sua Credencial Digital e QR Code Ed25519](#3-sua-credencial-digital-e-qr-code-ed25519)
 - [4. Credenciamento no Dia do Evento](#4-credenciamento-no-dia-do-evento)
@@ -20,11 +20,11 @@ Este manual destina-se a alunos de graduação, pós-graduação e membros da co
 
 ---
 
-## 1. Consulta de Ações, Vitrine Científica (/eventos) e Seminário PWA (/seminario)
+## 1. Consulta de Ações, Vitrine Científica (/eventos) e Seminário P&E (/seminario)
 
 1. Acesse o portal oficial em `https://extensao.carangola.uemg.br` (compatível com navegação por teclado via atalho **"Pular para o conteúdo principal"** e leitores de tela).
 2. Clique em **"Vitrine & Eventos"** (`/eventos`) para explorar todas as ações abertas, filtrar por eixo institucional (`Extensão`, `Pesquisa`, `NAE / Inclusão`, `NIT / Inovação`, `AICI`, `Periódicos`) e ler as peças de divulgação científica e memória de resultados socializados.
-3. Para consultar o cronograma completo de salas e apresentações do Seminário anual, acesse **"Seminário PWA"** (`/seminario`) ou abra diretamente `https://seminario-uemg-carangola.vercel.app/` (funciona offline no celular após instalado na Tela de Início).
+3. Para consultar o cronograma completo de salas e apresentações do Seminário de Pesquisa e Extensão (28º em 2026, com atualização automática anual), acesse **"Seminário P&E"** (`/seminario`) ou abra diretamente `https://seminario-uemg-carangola.vercel.app/` (funciona offline no celular após instalado na Tela de Início).
 4. Cada card de ação aberta informa a carga horária, modalidade, local, resumo acessível e registro corporativo (SIGA / SUAP).
 5. Clique em **"Inscrever-se"** para abrir a página da ação (`/eventos/[id]`).
 
