@@ -52,7 +52,7 @@ O Gate de Auditoria é o ponto de controle transacional da Universidade:
 1. No menu principal, acesse **Auditoria Institucional** (`/dashboard/auditoria`).
 2. O painel disponibiliza duas abas principais:
    - **Fila de Análise:** Propostas pendentes de homologação (`submetido`).
-   - **Ações Homologadas & Pacotes SEI:** Eventos aprovados, em andamento ou encerrados, com ferramentas de protocolo e geração do despacho SEI.
+   - **Ações Homologadas & Pacotes SEI:** Eventos aprovados, em andamento ou encerrados, com ferramentas para encerramento e liberação de certificados (`Encerrar Evento e Liberar Certificados`), protocolo e geração do despacho SEI.
 3. **Conferência Lado a Lado:**
    - Clique em **"Auditar Conformidade"**.
    - O sistema abre o modal comparando os dados declarados com o arquivo PDF original anexado.

@@ -91,10 +91,11 @@ Se a sua ação extensionista ocorrer em múltiplos turnos ou dias:
 
 ## 7. Encerramento do Evento e Certificação dos Alunos
 
-1. Após a conclusão das palestras e encerramento do credenciamento pelos monitores, os participantes que tiveram sua presença registrada com sucesso no sistema terão a flag `attended = true`.
-2. A emissão de certidões é **100% automatizada e sob demanda**: você não precisa imprimir, assinar ou confeccionar certificados manualmente.
-3. O estudante acessa sua credencial ou a página `/certificados/[regId]` e emite seu certificado oficial, que já conterá a **Chancela Eletrônica Tipográfica Oficial** das autoridades com o Hash SHA-256 e QR Code.
-4. O docente pode orientar seus alunos a realizarem a validação pública em `https://extensao.carangola.uemg.br/validar`.
+1. Durante a realização do evento, os participantes bipados na portaria visualizam na credencial apenas a confirmação de presença registrada, permanecendo a emissão do certificado bloqueada até a conclusão oficial da atividade.
+2. Após a conclusão do evento e conferência final pela **Organização do Evento**, acesse o seu painel (`/docente`), localize o card da ação e clique em **"Encerrar Evento e Liberar Certificados"** (confirmando a operação).
+3. A partir desse momento (`status = encerrado`), a emissão de certidões é **100% automatizada e sob demanda**: você não precisa imprimir, assinar ou confeccionar certificados manualmente.
+4. O estudante acessa sua credencial ou a página `/certificados/[regId]` e emite seu certificado oficial, que já conterá a **Chancela Eletrônica Tipográfica Oficial** das autoridades com o Hash SHA-256 e QR Code.
+5. O docente pode orientar seus alunos a realizarem a validação pública em `https://extensao.carangola.uemg.br/validar`.
 
 ---
 

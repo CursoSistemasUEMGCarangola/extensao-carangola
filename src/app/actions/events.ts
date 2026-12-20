@@ -294,3 +294,83 @@ export async function getSignedMirrorUrlAction(filePath: string): Promise<Action
 
   return { success: true, data: data.signedUrl };
 }
+
+const ConcludeEventSchema = z.object({
+  eventId: z.string().uuid('ID de evento inválido.'),
+});
+
+/**
+ * Encerra o evento após sua conclusão e libera a emissão de certificados aos participantes presentes.
+ * Responsabilidade da Organização do Evento (docente coordenador) ou da Coordenação de Extensão.
+ */
+export async function concludeEventAction(eventId: string): Promise<ActionResponse> {
+  let profile;
+  try {
+    profile = await requireRole(['docente', 'admin_extensao']);
+  } catch (err: any) {
+    return { success: false, error: err.message };
+  }
+
+  const parsed = ConcludeEventSchema.safeParse({ eventId });
+  if (!parsed.success) {
+    return {
+      success: false,
+      error: parsed.error.issues[0]?.message || 'Identificador de ação inválido.',
+    };
+  }
+
+  const supabase = await createClient();
+  const { data: currentEvent, error: fetchError } = await (supabase.from('events') as any)
+    .select('id, status, coordinator_id')
+    .eq('id', parsed.data.eventId)
+    .single();
+
+  if (fetchError || !currentEvent) {
+    return { success: false, error: 'Ação extensionista não encontrada.' };
+  }
+
+  // Proteção Anti-IDOR: Docente só pode encerrar eventos cadastrados sob sua própria coordenação
+  if (profile.role === 'docente' && currentEvent.coordinator_id !== profile.id) {
+    return {
+      success: false,
+      error: 'Acesso negado: apenas a Organização do Evento ou a Coordenação de Extensão pode encerrar esta ação.',
+    };
+  }
+
+  if (currentEvent.status === 'encerrado') {
+    return { success: true };
+  }
+
+  if (!['aprovado', 'em_andamento'].includes(currentEvent.status)) {
+    return {
+      success: false,
+      error: 'Somente ações homologadas e aprovadas pelo NUPEX podem ser encerradas para liberação de certificados.',
+    };
+  }
+
+  const { error: updateError } = await (supabase.from('events') as any)
+    .update({ status: 'encerrado' })
+    .eq('id', parsed.data.eventId);
+
+  if (updateError) {
+    return { success: false, error: sanitizeDatabaseError(updateError) };
+  }
+
+  const clientIp = await getClientIp();
+  await (supabase.from('event_audit_logs') as any).insert({
+    event_id: parsed.data.eventId,
+    auditor_id: profile.id,
+    previous_status: currentEvent.status,
+    new_status: 'encerrado',
+    justification: 'Encerramento e homologação final do evento pela Organização do Evento com liberação de certificados.',
+    ip_address: clientIp,
+  });
+
+  revalidatePath('/');
+  revalidatePath('/eventos');
+  revalidatePath(`/eventos/${parsed.data.eventId}`);
+  revalidatePath('/docente');
+  revalidatePath('/auditoria');
+  revalidatePath('/admin/paex');
+  return { success: true };
+}

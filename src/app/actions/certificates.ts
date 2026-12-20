@@ -187,10 +187,13 @@ export async function issueCertificateAction(
     }
 
     const externalCode = (event.external_registry_id || event.siga_id || '').trim();
-    if (!['aprovado', 'encerrado'].includes(event.status)) {
+    if (event.status !== 'encerrado') {
+      const msg = ['aprovado', 'em_andamento'].includes(event.status)
+        ? 'Presença registrada! O certificado ficará disponível somente após o encerramento e a homologação final do evento pela Organização do Evento.'
+        : `O evento ainda não foi homologado e encerrado. Status atual: ${event.status}.`;
       return {
         success: false,
-        error: `O evento ainda não foi homologado pela Coordenação de Extensão. Status atual: ${event.status}.`,
+        error: msg,
       };
     }
 

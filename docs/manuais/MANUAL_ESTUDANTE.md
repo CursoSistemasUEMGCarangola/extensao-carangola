@@ -64,9 +64,12 @@ Este manual destina-se a alunos de graduação, pós-graduação e membros da co
 
 ## 5. Emissão do Certificado de Extensão Universitária sob Demanda
 
-Assim que o evento for homologado e encerrado pelo NUPEX, participantes com presença confirmada (`attended = true`) podem emitir seu certificado oficial imediatamente:
+Durante o evento, logo após o check-in na portaria, sua credencial exibirá a confirmação:  
+`"Presença Registrada! Seu certificado ficará disponível aqui após o encerramento e a homologação final do evento pela Organização do Evento."`
 
-1. **Acesso Direto pela Credencial:** Ao abrir a página da sua credencial (`/eventos/[id]/credencial/[regId]`), um banner de destaque exibirá:  
+Somente após o encerramento oficial da ação pela **Organização do Evento**, participantes com presença confirmada (`attended = true`) terão a emissão liberada:
+
+1. **Acesso Direto pela Credencial:** Ao abrir novamente a página da sua credencial (`/eventos/[id]/credencial/[regId]`) após o encerramento do evento, o banner de destaque exibirá:  
    `"Presença Confirmada! Seu certificado oficial já está disponível."` com o botão **"Emitir"**.
 2. **Página de Visualização do Certificado (`/certificados/[regId]`):**  
    - O certificado é gerado em memória de forma instantânea (Custo Zero de Armazenamento - R$ 0,00).
@@ -112,3 +115,4 @@ Qualquer instituição de ensino, conselho profissional, empresa ou órgão gove
 O Portal de Extensão da UEMG Carangola cumpre rigorosamente a Lei Geral de Proteção de Dados (Lei nº 13.709/2018):
 * Na página pública de validação de certificados, seu CPF e e-mail são **obrigatoriamente mascarados** (ex: `***.456.789-**` e `u***o@uemg.br`).
 * Seus dados pessoais são utilizados estritamente para a finalidade acadêmica de certificação e comprovação de horas complementares.
+* Você pode consultar integralmente as páginas institucionais de transparência no rodapé do portal: **Sobre** (`/sobre`), **Política de Privacidade** (`/privacidade`) e **Termos de Uso** (`/termos-de-uso`).

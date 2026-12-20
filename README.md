@@ -143,7 +143,10 @@ extensao-carangola/
 │   │   ├── page.tsx               # Home institucional, ações abertas e destaque do Seminário PWA
 │   │   ├── login/                 # Autenticação institucional Supabase Auth
 │   │   ├── eventos/               # Vitrine de divulgação científica (/eventos) e inscrição/credencial (/eventos/[id])
+│   │   ├── privacidade/           # Política de Privacidade institucional (LGPD)
 │   │   ├── seminario/             # Espaço dedicado ao Seminário PWA + Cartaz QR Code A4
+│   │   ├── sobre/                 # Página institucional Sobre o Portal
+│   │   ├── termos-de-uso/         # Termos de Uso e responsabilidades administrativas
 │   │   ├── certificados/[regId]/  # Renderização sob demanda A4 paisagem
 │   │   ├── validar/               # Validação pública LGPD por código ou QR Code (/validar e /validar/[code])
 │   │   ├── (dashboard)/

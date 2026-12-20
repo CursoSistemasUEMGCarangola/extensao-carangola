@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { PlusCircle, BookOpen, Clock, MapPin, ShieldCheck, AlertCircle, Megaphone } from 'lucide-react';
 import { EVENT_STATUS_LABELS, ACADEMIC_SYSTEM_LABELS } from '@/lib/constants';
 import { formatDisplayDate } from '@/lib/utils';
+import { ConcludeEventButton } from '@/components/events/ConcludeEventButton';
 import type { Event } from '@/types/database.types';
 
 export const dynamic = 'force-dynamic';
@@ -108,6 +109,15 @@ export default async function DocenteDashboardPage() {
                     Termo Art. 299: Aceito
                   </span>
                 </div>
+
+                {['aprovado', 'em_andamento'].includes(evt.status) && (
+                  <div className="pt-2 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <p className="text-xs text-slate-500">
+                      Após o término do evento, encerre a ação para liberar a emissão de certificados aos participantes com presença confirmada.
+                    </p>
+                    <ConcludeEventButton eventId={evt.id} eventTitle={evt.title} />
+                  </div>
+                )}
 
                 {evt.status === 'rejeitado' && (
                   <div className="p-3 rounded-lg bg-red-50 border border-red-200 text-xs text-red-700 flex items-start gap-2">

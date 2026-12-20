@@ -202,6 +202,21 @@ export default function RootLayout({
                     </a>
                   </li>
                   <li>
+                    <Link href="/sobre" className="hover:text-white transition-colors underline">
+                      Sobre o Portal
+                    </Link>
+                  </li>
+                  <li>
+                    <Link href="/privacidade" className="hover:text-white transition-colors underline">
+                      Política de Privacidade (LGPD)
+                    </Link>
+                  </li>
+                  <li>
+                    <Link href="/termos-de-uso" className="hover:text-white transition-colors underline">
+                      Termos de Uso
+                    </Link>
+                  </li>
+                  <li>
                     <span className="text-slate-400">
                       Apoio Institucional à Divulgação Científica: <strong>PAEx/UEMG</strong> • Custo Zero
                     </span>
@@ -210,11 +225,25 @@ export default function RootLayout({
               </div>
             </div>
 
-            <div className="border-t border-uemg-blue-900/60 mt-8 pt-6 flex flex-col sm:flex-row items-center justify-between text-xs text-slate-500 gap-4">
+            <div className="border-t border-uemg-blue-900/60 mt-8 pt-6 flex flex-col sm:flex-row items-center justify-between text-xs text-slate-400 gap-4">
               <p>© {new Date().getFullYear()} Universidade do Estado de Minas Gerais. Todos os direitos reservados.</p>
-              <div className="flex items-center gap-2">
-                <span className="inline-block w-2 h-2 rounded-full bg-emerald-500" title="Sistema Operacional" />
-                <span className="text-slate-400">Banco de Dados Ativo • PostgREST Conectado</span>
+              <div className="flex flex-wrap items-center gap-4">
+                <Link href="/sobre" className="hover:text-white transition-colors">
+                  Sobre
+                </Link>
+                <span aria-hidden="true">•</span>
+                <Link href="/privacidade" className="hover:text-white transition-colors">
+                  Política de Privacidade
+                </Link>
+                <span aria-hidden="true">•</span>
+                <Link href="/termos-de-uso" className="hover:text-white transition-colors">
+                  Termos de Uso
+                </Link>
+                <span aria-hidden="true" className="hidden sm:inline">•</span>
+                <div className="flex items-center gap-2">
+                  <span className="inline-block w-2 h-2 rounded-full bg-emerald-500" title="Sistema Operacional" />
+                  <span>Banco de Dados Ativo</span>
+                </div>
               </div>
             </div>
           </div>

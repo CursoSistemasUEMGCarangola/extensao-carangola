@@ -9,6 +9,7 @@ import {
   ArrowLeft,
   CheckCircle2,
   Award,
+  Clock,
 } from 'lucide-react';
 import { PrintButton } from './PrintButton';
 
@@ -34,12 +35,29 @@ export default async function CredentialPage({ params }: CredentialPageProps) {
 
   const { signedCredential, attended } = res.data;
   const qrString = JSON.stringify(signedCredential);
-  const isEligibleForCertificate = attended && ['aprovado', 'encerrado'].includes(event.status);
+  const isEventConcluded = event.status === 'encerrado';
+  const isEligibleForCertificate = attended && isEventConcluded;
+  const isAwaitingConclusion = attended && !isEventConcluded;
 
   return (
     <div className="min-h-screen bg-slate-100 py-10 px-4 sm:px-6 flex flex-col items-center justify-center">
       <div className="max-w-md w-full space-y-6">
-        {/* Banner de Certificado Disponível se a Presença já foi Registrada */}
+        {/* Aviso de Presença Registrada aguardando encerramento pela Organização do Evento */}
+        {isAwaitingConclusion && (
+          <div
+            role="status"
+            className="bg-uemg-blue-900 text-white rounded-2xl p-4 shadow-soft flex items-start gap-3 border border-uemg-blue-700 print:hidden"
+          >
+            <div className="w-10 h-10 rounded-xl bg-white/10 text-uemg-gold flex items-center justify-center flex-shrink-0">
+              <Clock className="w-5 h-5" aria-hidden="true" />
+            </div>
+            <p className="text-xs sm:text-sm font-medium leading-relaxed">
+              <strong>Presença Registrada!</strong> Seu certificado ficará disponível aqui após o encerramento e a homologação final do evento pela Organização do Evento.
+            </p>
+          </div>
+        )}
+
+        {/* Banner de Certificado Disponível (apenas após encerramento e homologação final) */}
         {isEligibleForCertificate && (
           <div className="bg-gradient-to-r from-uemg-blue-900 to-uemg-blue-800 text-white rounded-2xl p-4 shadow-soft flex items-center justify-between gap-3 border border-uemg-blue-700 print:hidden animate-fade-in">
             <div className="flex items-center gap-3">

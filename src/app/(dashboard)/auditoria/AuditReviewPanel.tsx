@@ -13,6 +13,7 @@ import {
 import { formatDisplayDate } from '@/lib/utils';
 import { StatusAlert } from '@/components/ui/StatusAlert';
 import { LoadingButton } from '@/components/ui/LoadingButton';
+import { ConcludeEventButton } from '@/components/events/ConcludeEventButton';
 import type { Event, PolicyAxisType } from '@/types/database.types';
 import {
   ShieldCheck,
@@ -260,7 +261,10 @@ export function AuditReviewPanel({ events, homologatedEvents = [] }: AuditReview
                     </p>
                   </div>
 
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
+                    {['aprovado', 'em_andamento'].includes(evt.status) && (
+                      <ConcludeEventButton eventId={evt.id} eventTitle={evt.title} />
+                    )}
                     <button
                       type="button"
                       disabled={loadingSei}
